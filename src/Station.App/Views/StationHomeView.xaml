@@ -6,6 +6,7 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -30,11 +31,49 @@
                    Text="{Binding LastSessionText}" />
       </StackPanel>
       <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="{Binding DevicesText}" />
+      <shell:AlarmBanner Severity="{Binding AlarmBannerSeverity}" Message="{Binding AlarmBannerText}" />
       <shell:AlarmBanner Severity="Error" Message="{Binding FaultText}" />
       <shell:AlarmBanner Severity="Warning" Message="{Binding InterlockText}" />
     </StackPanel>
 
-    <ListBox Grid.Row="2"
+    <DockPanel Grid.Row="2"
+               Margin="0,8,0,0"
+               Visibility="{Binding HasActiveAlarms, Converter={StaticResource BoolToVisibility}}">
+      <Button DockPanel.Dock="Right"
+              Width="110"
+              Content="Ack All"
+              Command="{Binding AcknowledgeAllAlarmsCommand}" />
+      <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" Text="Active Alarms" />
+      <ListBox Margin="0,4,0,0"
+               MaxHeight="96"
+               ItemsSource="{Binding Alarms}"
+               HorizontalContentAlignment="Stretch">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,2">
+              <shell:StatusLight Status="{Binding SeverityLight}"
+                                 VerticalAlignment="Center"
+                                 Margin="0,0,8,0" />
+              <TextBlock Width="330"
+                         Text="{Binding DisplayText}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding DisplayText}" />
+              <TextBlock Width="64" Text="{Binding SeverityText}" Opacity="0.7" />
+              <TextBlock Width="70" Text="{Binding TriggeredText}" Opacity="0.7" />
+              <TextBlock Width="38" Text="{Binding AckText}" FontWeight="SemiBold" />
+              <Button Width="52"
+                      Padding="4,0"
+                      Content="Ack"
+                      Command="{Binding DataContext.AcknowledgeAlarmCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                      CommandParameter="{Binding AlarmId}"
+                      IsEnabled="{Binding CanAck}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <ListBox Grid.Row="3"
              Margin="0,12,0,0"
              ItemsSource="{Binding Steps}"
              HorizontalContentAlignment="Stretch">
@@ -57,14 +96,14 @@
       </ListBox.ItemTemplate>
     </ListBox>
 
-    <ListBox Grid.Row="3"
+    <ListBox Grid.Row="4"
              Height="140"
              Margin="0,12,0,0"
              FontFamily="Consolas"
              FontSize="11"
              ItemsSource="{Binding RunLog}" />
 
-    <StackPanel Grid.Row="4"
+    <StackPanel Grid.Row="5"
                 Margin="0,16,0,0"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right">

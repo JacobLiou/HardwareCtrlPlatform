@@ -1,0 +1,31 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Station.Workflow;
+
+namespace Station.Alarms;
+
+public static class AlarmServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the alarm engine from the <c>Alarms</c> config section (rules are validated
+    /// fail-fast at first resolution) plus a <c>NoActiveAlarms</c> workflow interlock, so any
+    /// station's Start is rejected while blocking alarms are active.
+    /// </summary>
+    public static IServiceCollection AddAlarmPlatform(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.Configure<AlarmPlatformOptions>(configuration.GetSection(AlarmPlatformOptions.SectionName));
+        services.TryAddSingleton<IAlarmEngine>(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<AlarmPlatformOptions>>().Value;
+            var tagStore = sp.GetRequiredService<Device.Contracts.Tags.ITagStore>();
+            return new AlarmEngine(tagStore, options.ToDefinitions());
+        });
+        services.TryAddSingleton<IWorkflowInterlock, NoActiveAlarmsInterlock>();
+        return services;
+    }
+}

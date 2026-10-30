@@ -58,6 +58,7 @@ It is intentionally free of product station business logic.
 | `Device.Tags` | Tag registry, poller, writer adapters, in-memory store |
 | `Device.Simulators` | Simulator devices + fault injection + `SimulatorPlatformFactory` |
 | `Station.Shell` | WPF control library: `StatusLight` / `AlarmBanner` / `TrendChart` + `StationTheme` |
+| `Station.Alarms` | Alarm rules (threshold / quality) + latching engine + start interlock |
 | `Station.Workflow` | Workflow shell: steps / traces / interlocks / cancel / timeout / Fault / Reset |
 | `Station.Session` | `SessionRecord` + JSON store (pending→uploaded) + `SessionRecorder` |
 | `Station.App` | WPF station template |
@@ -84,6 +85,8 @@ It is intentionally free of product station business logic.
 | `TagsReadyInterlock` | `Station.App` | Sample interlock: ≥1 Good-quality tag |
 | `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
+| `AlarmEngine` / `AlarmDefinition` | `Station.Alarms` | Tag threshold / quality rules, latching + acknowledge |
+| `NoActiveAlarmsInterlock` | `Station.Alarms` | Start gate: rejects Start while blocking alarms are active |
 | `MainViewModel` | `Station.App` | Start / Abort / Reset + step list / run log / session text |
 | `DeviceDebugViewModel` | `Station.App` | Hsl-style device debug console |
 | `CapabilityProxyFactory` | `Device.Client` | DeviceType → capability proxy |
@@ -94,6 +97,7 @@ It is intentionally free of product station business logic.
 - `docs/Device-Runtime.md`
 - `docs/Tag-Data-Plane.md`
 - `docs/Workflow-Trace-And-Session.md`
+- `docs/Alarm-System.md`
 - `docs/UDL-Device-Platform-README.md`
 - `docs/Error-Code-Catalog.md`
 - `docs/Adding-Native-Driver.md`

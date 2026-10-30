@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Station.Alarms;
 using Station.App.ViewModels;
 using Station.App.Workflow;
 using Station.Session;
@@ -38,6 +39,7 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<IStationWorkflow, TemplateStationWorkflow>();
                 services.AddDevicePlatform(context.Configuration);
                 services.AddStationSession(context.Configuration);
+                services.AddAlarmPlatform(context.Configuration);
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();
                 services.AddSingleton<MainShellViewModel>();

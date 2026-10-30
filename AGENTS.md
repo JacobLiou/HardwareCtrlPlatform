@@ -11,20 +11,23 @@ Personal reusable platform for **quickly scaffolding station HMI / workstation c
 - Workflow stability (BCL only, **no Polly**): Abort cancels cooperatively → Idle; step/run timeout or exception → Fault; Reset clears Fault → Idle. Use `StationWorkflowBase` + `WorkflowStepRunner`.
 - Run observability (P5): `WorkflowStepTrace`/`WorkflowRunTrace` + `StepTraceChanged`/`RunCompleted` events; interlocks via `IWorkflowInterlock` (Start rejected → `WorkflowStartRejectedException`, state stays Idle). See `docs/Workflow-Trace-And-Session.md`.
 - Session persistence (P5): `SessionRecorder` subscribes `RunCompleted` → `SessionRecord` → JSON pending/uploaded (`Station.Session`, local save before any upload). No Polly for device IO in this layer.
+- Alarm system (P7): config `Alarms` → `AlarmEngine` (threshold / quality rules, latching + ack) → `NoActiveAlarmsInterlock` rejects Start while blocking alarms are active. See `docs/Alarm-System.md`.
 - Device runtime (P3): `IDeviceConnection` lifecycle, `ResourceId ?? DeviceId` serial scheduling, command audit at client dispatch, Simulator `Devices:FaultInjection`. See `docs/Device-Runtime.md`. No Polly for device IO in this layer.
 - Tag data plane (P4): config Tags → `ITagStore` / `ITagWriter` + Hosting poller. See `docs/Tag-Data-Plane.md`.
 
 ## Layering
 
 ```text
-Station.App -> Station.Workflow / Station.Session / Station.Shell
+Station.App -> Station.Workflow / Station.Session / Station.Shell / Station.Alarms
 Station.App -> Device.Hosting
 Station.Session -> Station.Workflow
+Station.Alarms -> Station.Workflow + Device.Contracts
 Device.Hosting -> Device.Client / Simulators / Drivers.Udl / Drivers.Samples / Server / Contracts
 ```
 
 - View / ViewModel: display + call `IStationWorkflow`. No COM / UDL ProgID in UI.
 - Shell controls (`Station.Shell`): `StatusLight` / `AlarmBanner` / `TrendChart` + `StationTheme.xaml` (merge in `App.xaml`; pure WPF, no device references).
+- Alarms (`Station.Alarms`): `AddAlarmPlatform` + `AlarmEngine` (threshold / quality rules, latching, ack) + `NoActiveAlarmsInterlock`. See `docs/Alarm-System.md`.
 - Device wiring: `AddDevicePlatform` + `Devices:Entries` (`Simulator` | `Udl` | `Native`).
 - When UDL is incomplete: implement a **Native** driver (see `docs/Adding-Native-Driver.md`).
 - Workflow: explicit states; cancel / timeout / Fault via `StationWorkflowBase` (no Polly).

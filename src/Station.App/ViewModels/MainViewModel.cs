@@ -4,9 +4,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Device.Hosting;
 using Microsoft.Extensions.Configuration;
+using Station.Alarms;
 using Station.Session;
 using Station.Shell;
 using Station.Workflow;
+using ShellAlarmSeverity = Station.Shell.AlarmSeverity;
+using DomainAlarmSeverity = Station.Alarms.AlarmSeverity;
 
 namespace Station.App.ViewModels;
 
@@ -16,6 +19,7 @@ public partial class MainViewModel : ObservableObject
 
     private readonly IStationWorkflow _workflow;
     private readonly SessionRecorder? _sessionRecorder;
+    private readonly IAlarmEngine? _alarmEngine;
     private readonly Dictionary<WorkflowStepTrace, StepTraceItemViewModel> _stepItems = new();
     private readonly DispatcherTimer? _elapsedTimer;
     private DateTimeOffset _runStartedAt = DateTimeOffset.MinValue;
@@ -24,10 +28,12 @@ public partial class MainViewModel : ObservableObject
         IStationWorkflow workflow,
         IConfiguration configuration,
         IDeviceRegistrationSummary devices,
-        SessionRecorder? sessionRecorder = null)
+        SessionRecorder? sessionRecorder = null,
+        IAlarmEngine? alarmEngine = null)
     {
         _workflow = workflow;
         _sessionRecorder = sessionRecorder;
+        _alarmEngine = alarmEngine;
 
         Title = configuration["Station:DisplayName"] ?? "Station Template";
         DevicesText = $"Devices registered: {devices.Count}";
@@ -38,6 +44,12 @@ public partial class MainViewModel : ObservableObject
         if (_sessionRecorder is not null)
         {
             _sessionRecorder.SessionSaved += (_, e) => OnUi(() => HandleSessionSaved(e));
+        }
+
+        if (_alarmEngine is not null)
+        {
+            _alarmEngine.AlarmChanged += (_, e) => OnUi(() => HandleAlarmChanged(e));
+            RefreshAlarms();
         }
 
         _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -69,6 +81,17 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _lastSessionText = "No session saved yet";
+
+    [ObservableProperty]
+    private string _alarmBannerText = "";
+
+    [ObservableProperty]
+    private ShellAlarmSeverity _alarmBannerSeverity = ShellAlarmSeverity.Warning;
+
+    [ObservableProperty]
+    private bool _hasActiveAlarms;
+
+    public ObservableCollection<AlarmItemViewModel> Alarms { get; } = new();
 
     public ObservableCollection<StepTraceItemViewModel> Steps { get; } = new();
 
@@ -114,6 +137,23 @@ public partial class MainViewModel : ObservableObject
     {
         await _workflow.ResetAsync();
         RefreshState(_workflow.State);
+    }
+
+    [RelayCommand]
+    private void AcknowledgeAlarm(string? alarmId)
+    {
+        if (string.IsNullOrWhiteSpace(alarmId) || _alarmEngine is null)
+        {
+            return;
+        }
+
+        _alarmEngine.TryAcknowledge(alarmId);
+    }
+
+    [RelayCommand]
+    private void AcknowledgeAllAlarms()
+    {
+        _alarmEngine?.AcknowledgeAll();
     }
 
     private void RefreshState(WorkstationState state)
@@ -181,6 +221,52 @@ public partial class MainViewModel : ObservableObject
             ? $"Session {e.Record.SessionId:N} saved to pending ({e.Record.Result}, {e.Record.Steps.Count} steps)"
             : $"Session save FAILED: {e.Error}";
         Log(LastSessionText);
+    }
+
+    private void HandleAlarmChanged(AlarmChangeEventArgs e)
+    {
+        Log(e.Kind switch
+        {
+            AlarmChangeKind.Triggered => $"Alarm triggered: {e.Alarm.AlarmId} ({e.Alarm.TriggerText})",
+            AlarmChangeKind.Acknowledged => $"Alarm acknowledged: {e.Alarm.AlarmId}",
+            _ => $"Alarm cleared: {e.Alarm.AlarmId}"
+        });
+        RefreshAlarms();
+    }
+
+    private void RefreshAlarms()
+    {
+        if (_alarmEngine is null)
+        {
+            return;
+        }
+
+        var active = _alarmEngine.ActiveAlarms;
+        Alarms.Clear();
+        foreach (var alarm in active)
+        {
+            var message = string.IsNullOrEmpty(alarm.Definition.Message)
+                ? alarm.Definition.SourceTagId
+                : alarm.Definition.Message;
+            Alarms.Add(new AlarmItemViewModel
+            {
+                AlarmId = alarm.AlarmId,
+                DisplayText = $"{alarm.AlarmId} — {message} ({alarm.TriggerText})",
+                SeverityText = alarm.Definition.Severity.ToString(),
+                TriggeredText = alarm.TriggeredAtUtc.ToLocalTime().ToString("HH:mm:ss"),
+                AckText = alarm.IsAcknowledged ? "ACK" : "",
+                SeverityLight = alarm.Definition.Severity == DomainAlarmSeverity.Error ? ShellStatus.Bad : ShellStatus.Warning,
+                CanAck = !alarm.IsAcknowledged
+            });
+        }
+
+        HasActiveAlarms = active.Count > 0;
+        AlarmBannerSeverity = active.Any(a => a.Definition.Severity == DomainAlarmSeverity.Error)
+            ? ShellAlarmSeverity.Error
+            : ShellAlarmSeverity.Warning;
+        AlarmBannerText = HasActiveAlarms
+            ? $"{active.Count} active alarm(s): {string.Join(", ", active.Select(a => a.AlarmId))}"
+            : "";
     }
 
     private void RefreshElapsed()

@@ -77,8 +77,8 @@ P3  Tag 上下行 + 周期采集（数据面）          ✔ 完成
 P4  Workflow Step 模型 + 步骤 UI 绑定       ✔ 完成（轨迹/互锁，见 docs/Workflow-Trace-And-Session.md）
 P5  Session 本地落盘（追溯最小集）          ✔ 完成（pending/uploaded + SessionRecorder）
 P6  Shell 控件库 + Debug 自动刷新/趋势      ✔ 完成（Station.Shell + TrendChart + 批量写）
-P7  报警/互锁体系（定义/确认/锁存）          ← 下一步；互锁门控已就绪（IWorkflowInterlock）
-P8  出站适配 + 工程化模板
+P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.Alarms + NoActiveAlarmsInterlock，见 docs/Alarm-System.md）
+P8  出站适配 + 工程化模板                   ← 下一步
 ```
 
 刻意往后放： LabVIEW 级随意搭 UI、通用运动/视觉、一次对接所有 MES。
