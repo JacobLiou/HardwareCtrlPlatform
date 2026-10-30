@@ -39,6 +39,7 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<IStationWorkflow, TemplateStationWorkflow>();
                 services.AddDevicePlatform(context.Configuration);
                 services.AddStationSession(context.Configuration);
+                services.AddSessionUpload(context.Configuration);
                 services.AddAlarmPlatform(context.Configuration);
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();

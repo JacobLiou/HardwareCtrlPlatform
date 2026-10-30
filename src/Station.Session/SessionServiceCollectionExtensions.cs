@@ -22,4 +22,22 @@ public static class SessionServiceCollectionExtensions
         services.AddSingleton<SessionRecorder>();
         return services;
     }
+
+    /// <summary>
+    /// Registers outbound upload: <see cref="FileUploadGateway"/> (file-drop stand-in for MES/TAS),
+    /// a <see cref="SessionUploadDispatcher"/> hosted service (bounded retry + retransmission of
+    /// still-pending sessions), and the concrete dispatcher for UI wiring / manual triggers.
+    /// Binds the <c>Upload</c> config section.
+    /// </summary>
+    public static IServiceCollection AddSessionUpload(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddOptions<SessionUploadOptions>().Bind(configuration.GetSection("Upload"));
+        services.TryAddSingleton<IUploadGateway, FileUploadGateway>();
+        services.AddSingleton<SessionUploadDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<SessionUploadDispatcher>());
+        return services;
+    }
 }

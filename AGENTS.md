@@ -12,6 +12,7 @@ Personal reusable platform for **quickly scaffolding station HMI / workstation c
 - Run observability (P5): `WorkflowStepTrace`/`WorkflowRunTrace` + `StepTraceChanged`/`RunCompleted` events; interlocks via `IWorkflowInterlock` (Start rejected → `WorkflowStartRejectedException`, state stays Idle). See `docs/Workflow-Trace-And-Session.md`.
 - Session persistence (P5): `SessionRecorder` subscribes `RunCompleted` → `SessionRecord` → JSON pending/uploaded (`Station.Session`, local save before any upload). No Polly for device IO in this layer.
 - Alarm system (P7): config `Alarms` → `AlarmEngine` (threshold / quality rules, latching + ack) → `NoActiveAlarmsInterlock` rejects Start while blocking alarms are active. See `docs/Alarm-System.md`.
+- Outbound upload (P8): `IUploadGateway` (idempotent by SessionId) + `SessionUploadDispatcher` (bounded retry, pending retransmission). `FileUploadGateway` = MES stand-in. See `docs/Engineering.md`.
 - Device runtime (P3): `IDeviceConnection` lifecycle, `ResourceId ?? DeviceId` serial scheduling, command audit at client dispatch, Simulator `Devices:FaultInjection`. See `docs/Device-Runtime.md`. No Polly for device IO in this layer.
 - Tag data plane (P4): config Tags → `ITagStore` / `ITagWriter` + Hosting poller. See `docs/Tag-Data-Plane.md`.
 
@@ -32,6 +33,8 @@ Device.Hosting -> Device.Client / Simulators / Drivers.Udl / Drivers.Samples / S
 - When UDL is incomplete: implement a **Native** driver (see `docs/Adding-Native-Driver.md`).
 - Workflow: explicit states; cancel / timeout / Fault via `StationWorkflowBase` (no Polly).
 - Session: `AddStationSession` + `SessionRecorder` (records every run; pending → uploaded).
+- Outbound upload (P8): `AddSessionUpload` + `IUploadGateway` (idempotent by SessionId) + `SessionUploadDispatcher` (bounded retry, retransmit pending). `FileUploadGateway` is the MES stand-in — never invent MES fields in the platform. See `docs/Engineering.md`.
+- Engineering: `New-Station.ps1` (scaffold station from template) + `Publish-Station.ps1` (win-x86 publish) + CI. See `docs/Engineering.md`.
 - Drivers and COM stay under `Device.Drivers.*` / Hosting composition only.
 
 ## Stack

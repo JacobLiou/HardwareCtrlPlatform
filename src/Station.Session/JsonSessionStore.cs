@@ -18,6 +18,9 @@ public sealed class SessionOptions
     public string? RootDirectory { get; set; }
 }
 
+/// <summary>One pending session file discovered by <see cref="ISessionStore.ListPendingAsync"/>.</summary>
+public sealed record PendingSession(Guid SessionId, string FilePath);
+
 /// <summary>Local-first session file store. Save → pending; upload ack → uploaded.</summary>
 public interface ISessionStore
 {
@@ -27,8 +30,11 @@ public interface ISessionStore
     /// <summary>Moves a pending session to <c>uploaded</c>. Returns false when no pending file matches.</summary>
     Task<bool> TryMarkUploadedAsync(Guid sessionId, CancellationToken cancellationToken = default);
 
-    /// <summary>Pending session file paths (oldest first).</summary>
-    Task<IReadOnlyList<string>> ListPendingAsync(CancellationToken cancellationToken = default);
+    /// <summary>Pending sessions (oldest first).</summary>
+    Task<IReadOnlyList<PendingSession>> ListPendingAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the pending session JSON text; null when not pending (missing / already uploaded).</summary>
+    Task<string?> TryReadPendingAsync(Guid sessionId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -81,18 +87,35 @@ public sealed class JsonSessionStore(IOptions<SessionOptions> options) : ISessio
         return Task.FromResult(true);
     }
 
-    public Task<IReadOnlyList<string>> ListPendingAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<PendingSession>> ListPendingAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!Directory.Exists(PendingDirectory))
         {
-            return Task.FromResult<IReadOnlyList<string>>(Array.Empty<string>());
+            return Task.FromResult<IReadOnlyList<PendingSession>>(Array.Empty<PendingSession>());
         }
 
-        var files = Directory.EnumerateFiles(PendingDirectory, "*.json")
-            .OrderBy(path => File.GetCreationTimeUtc(path))
+        var pending = Directory.EnumerateFiles(PendingDirectory, "*.json")
+            .Where(path => Guid.TryParse(Path.GetFileNameWithoutExtension(path), out _))
+            .Select(path => new PendingSession(
+                Guid.Parse(Path.GetFileNameWithoutExtension(path)),
+                path))
+            .OrderBy(item => File.GetCreationTimeUtc(item.FilePath))
             .ToList();
-        return Task.FromResult<IReadOnlyList<string>>(files);
+        return Task.FromResult<IReadOnlyList<PendingSession>>(pending);
+    }
+
+    public async Task<string?> TryReadPendingAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var source = Path.Combine(PendingDirectory, $"{sessionId}.json");
+        if (!File.Exists(source))
+        {
+            return null;
+        }
+
+        return await File.ReadAllTextAsync(source, cancellationToken).ConfigureAwait(false);
     }
 }

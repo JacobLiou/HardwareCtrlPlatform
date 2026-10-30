@@ -78,7 +78,12 @@ P4  Workflow Step 模型 + 步骤 UI 绑定       ✔ 完成（轨迹/互锁，�
 P5  Session 本地落盘（追溯最小集）          ✔ 完成（pending/uploaded + SessionRecorder）
 P6  Shell 控件库 + Debug 自动刷新/趋势      ✔ 完成（Station.Shell + TrendChart + 批量写）
 P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.Alarms + NoActiveAlarmsInterlock，见 docs/Alarm-System.md）
-P8  出站适配 + 工程化模板                   ← 下一步
+P8  出站适配 + 工程化模板                   ✔ 完成（IUploadGateway 幂等补传 + New-Station/Publish-Station/CI，见 docs/Engineering.md）
 ```
+
+路线图 P3–P8 全部落地。下一阶段建议（有真实工位后）：
+- 配置热加载边界、SQLite Session 存储、上传网关真实对接（按 MES 协议实现 IUploadGateway）
+- 报警历史/屏蔽、结构化日志与运维面板
+- `dotnet new` 打包模板（当 2+ 真实工位出现后再抽象）
 
 刻意往后放： LabVIEW 级随意搭 UI、通用运动/视觉、一次对接所有 MES。

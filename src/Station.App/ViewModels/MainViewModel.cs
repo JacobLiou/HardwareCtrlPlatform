@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IStationWorkflow _workflow;
     private readonly SessionRecorder? _sessionRecorder;
     private readonly IAlarmEngine? _alarmEngine;
+    private readonly SessionUploadDispatcher? _uploadDispatcher;
     private readonly Dictionary<WorkflowStepTrace, StepTraceItemViewModel> _stepItems = new();
     private readonly DispatcherTimer? _elapsedTimer;
     private DateTimeOffset _runStartedAt = DateTimeOffset.MinValue;
@@ -29,13 +30,16 @@ public partial class MainViewModel : ObservableObject
         IConfiguration configuration,
         IDeviceRegistrationSummary devices,
         SessionRecorder? sessionRecorder = null,
-        IAlarmEngine? alarmEngine = null)
+        IAlarmEngine? alarmEngine = null,
+        SessionUploadDispatcher? uploadDispatcher = null)
     {
         _workflow = workflow;
         _sessionRecorder = sessionRecorder;
         _alarmEngine = alarmEngine;
+        _uploadDispatcher = uploadDispatcher;
 
-        Title = configuration["Station:DisplayName"] ?? "Station Template";
+        var version = GetType().Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        Title = $"{configuration["Station:DisplayName"] ?? "Station Template"} v{version}";
         DevicesText = $"Devices registered: {devices.Count}";
 
         _workflow.StateChanged += (_, state) => OnUi(() => RefreshState(state));
@@ -50,6 +54,12 @@ public partial class MainViewModel : ObservableObject
         {
             _alarmEngine.AlarmChanged += (_, e) => OnUi(() => HandleAlarmChanged(e));
             RefreshAlarms();
+        }
+
+        if (_uploadDispatcher is not null)
+        {
+            _uploadDispatcher.SessionUploaded += (_, e) => OnUi(() => HandleSessionUploaded(e));
+            UploadText = "Upload: idle";
         }
 
         _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -81,6 +91,9 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _lastSessionText = "No session saved yet";
+
+    [ObservableProperty]
+    private string _uploadText = "";
 
     [ObservableProperty]
     private string _alarmBannerText = "";
@@ -156,6 +169,26 @@ public partial class MainViewModel : ObservableObject
         _alarmEngine?.AcknowledgeAll();
     }
 
+    [RelayCommand]
+    private async Task UploadNowAsync()
+    {
+        if (_uploadDispatcher is null)
+        {
+            return;
+        }
+
+        UploadText = "Upload: running…";
+        try
+        {
+            var sent = await _uploadDispatcher.UploadPendingAsync();
+            UploadText = $"Upload: {sent} session(s) sent, {_uploadDispatcher.PendingCount} pending";
+        }
+        catch (Exception ex)
+        {
+            UploadText = $"Upload failed: {ex.Message}";
+        }
+    }
+
     private void RefreshState(WorkstationState state)
     {
         StateText = state.ToString();
@@ -221,6 +254,14 @@ public partial class MainViewModel : ObservableObject
             ? $"Session {e.Record.SessionId:N} saved to pending ({e.Record.Result}, {e.Record.Steps.Count} steps)"
             : $"Session save FAILED: {e.Error}";
         Log(LastSessionText);
+    }
+
+    private void HandleSessionUploaded(SessionUploadedEventArgs e)
+    {
+        Log(e.Success
+            ? $"Session {e.SessionId:N} uploaded via {e.Message} ({e.Attempts} attempt(s))"
+            : $"Session upload FAILED (stays pending): {e.Message}");
+        UploadText = $"Upload: {_uploadDispatcher?.PendingCount ?? 0} pending";
     }
 
     private void HandleAlarmChanged(AlarmChangeEventArgs e)

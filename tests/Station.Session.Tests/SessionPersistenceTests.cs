@@ -69,7 +69,8 @@ public sealed class JsonSessionStoreTests : IDisposable
 
         var pending = await store.ListPendingAsync();
 
-        Assert.Equal(new[] { first, second }, pending);
+        Assert.Equal(new[] { first, second }, pending.Select(p => p.FilePath));
+        Assert.All(pending, p => Assert.NotEqual(Guid.Empty, p.SessionId));
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public sealed class SessionRecorderTests : IDisposable
         var pending = await store.ListPendingAsync();
         var file = Assert.Single(pending);
 
-        await using var stream = File.OpenRead(file);
+        await using var stream = File.OpenRead(file.FilePath);
         var saved = JsonSerializer.Deserialize<JsonElement>(stream);
         Assert.Equal(workflow.RunId.ToString(), saved.GetProperty("SessionId").GetString());
         Assert.Equal("op-02", saved.GetProperty("OperatorId").GetString());

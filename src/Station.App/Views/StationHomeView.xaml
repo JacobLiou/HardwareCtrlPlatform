@@ -29,6 +29,9 @@
         <TextBlock Margin="16,2,0,0"
                    Opacity="0.7"
                    Text="{Binding LastSessionText}" />
+        <TextBlock Margin="16,2,0,0"
+                   Opacity="0.7"
+                   Text="{Binding UploadText}" />
       </StackPanel>
       <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="{Binding DevicesText}" />
       <shell:AlarmBanner Severity="{Binding AlarmBannerSeverity}" Message="{Binding AlarmBannerText}" />
@@ -107,6 +110,10 @@
                 Margin="0,16,0,0"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right">
+      <Button Width="100"
+              Margin="0,0,12,0"
+              Content="Upload Now"
+              Command="{Binding UploadNowCommand}" />
       <Button Width="100"
               Margin="0,0,12,0"
               Content="Start"

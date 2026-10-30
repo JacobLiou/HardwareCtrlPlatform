@@ -84,6 +84,7 @@ It is intentionally free of product station business logic.
 | `TemplateStationWorkflow` | `Station.App` | SelfTest → Sample → Report template flow |
 | `TagsReadyInterlock` | `Station.App` | Sample interlock: ≥1 Good-quality tag |
 | `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
+| `IUploadGateway` / `SessionUploadDispatcher` | `Station.Session` | Idempotent outbound upload + bounded retry + retransmission |
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
 | `AlarmEngine` / `AlarmDefinition` | `Station.Alarms` | Tag threshold / quality rules, latching + acknowledge |
 | `NoActiveAlarmsInterlock` | `Station.Alarms` | Start gate: rejects Start while blocking alarms are active |
@@ -98,6 +99,7 @@ It is intentionally free of product station business logic.
 - `docs/Tag-Data-Plane.md`
 - `docs/Workflow-Trace-And-Session.md`
 - `docs/Alarm-System.md`
+- `docs/Engineering.md`
 - `docs/UDL-Device-Platform-README.md`
 - `docs/Error-Code-Catalog.md`
 - `docs/Adding-Native-Driver.md`
