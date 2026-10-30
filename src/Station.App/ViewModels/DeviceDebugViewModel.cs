@@ -9,6 +9,7 @@ using Device.Contracts.Common;
 using Device.Contracts.Tags;
 using Device.Server.Registry;
 using Device.Tags;
+using Station.Shell;
 
 namespace Station.App.ViewModels;
 
@@ -43,21 +44,33 @@ public partial class LiveTagRow : ObservableObject
     [ObservableProperty]
     private string _quality = "Unknown";
 
+    /// <summary>Light for the quality column (Good/Bad/Stale/Unknown → green/red/orange/gray).</summary>
+    [ObservableProperty]
+    private ShellStatus _qualityLight = ShellStatus.Neutral;
+
     [ObservableProperty]
     private string _updated = "";
 
     [ObservableProperty]
     private bool _canWrite;
+
+    /// <summary>Downlink value typed by the operator for this row (batch or single write).</summary>
+    [ObservableProperty]
+    private string _writeValue = "";
 }
 
 public partial class DeviceDebugViewModel : ObservableObject
 {
+    private const int MaxTrendSamples = 240;
+
     private readonly IUdlServerClient _client;
     private readonly IDeviceCommandAuditor? _auditor;
     private readonly ITagStore? _tagStore;
     private readonly ITagWriter? _tagWriter;
     private readonly ITagRegistry? _tagRegistry;
     private readonly DispatcherTimer? _tagRefreshTimer;
+    private readonly Dictionary<string, List<double>> _trendHistory = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTimeOffset> _lastTrendSampleUtc = new(StringComparer.OrdinalIgnoreCase);
     private IDevice? _activeDevice;
     private string? _panelKind;
     private readonly StringBuilder _log = new();
@@ -104,6 +117,9 @@ public partial class DeviceDebugViewModel : ObservableObject
 
     public ObservableCollection<LiveTagRow> LiveTags { get; } = [];
 
+    /// <summary>Numeric ring buffer of the selected tag (bound to TrendChart.Values).</summary>
+    public ObservableCollection<double> TrendValues { get; } = [];
+
     [ObservableProperty]
     private DeviceListItem? _selectedDevice;
 
@@ -111,7 +127,10 @@ public partial class DeviceDebugViewModel : ObservableObject
     private LiveTagRow? _selectedLiveTag;
 
     [ObservableProperty]
-    private string _tagWriteValue = "";
+    private string _trendTagId = "";
+
+    [ObservableProperty]
+    private string _trendUnit = "";
 
     [ObservableProperty]
     private string _headerText = "Select a device";
@@ -371,6 +390,41 @@ public partial class DeviceDebugViewModel : ObservableObject
     [RelayCommand]
     private void RefreshLiveTags() => RefreshLiveTagsFromStore();
 
+    partial void OnSelectedLiveTagChanged(LiveTagRow? value)
+    {
+        TrendValues.Clear();
+        if (value is null)
+        {
+            TrendTagId = "";
+            TrendUnit = "";
+            return;
+        }
+
+        TrendTagId = value.TagId;
+        TrendUnit = value.Unit;
+        if (_trendHistory.TryGetValue(value.TagId, out var history))
+        {
+            foreach (var sample in history)
+            {
+                TrendValues.Add(sample);
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ClearTrend()
+    {
+        if (SelectedLiveTag is null)
+        {
+            return;
+        }
+
+        _trendHistory.Remove(SelectedLiveTag.TagId);
+        _lastTrendSampleUtc.Remove(SelectedLiveTag.TagId);
+        TrendValues.Clear();
+        AppendLog($"Trend cleared: {SelectedLiveTag.TagId}");
+    }
+
     [RelayCommand]
     private async Task WriteSelectedTagAsync()
     {
@@ -380,23 +434,63 @@ public partial class DeviceDebugViewModel : ObservableObject
             return;
         }
 
-        object? value = TagWriteValue;
-        if (bool.TryParse(TagWriteValue, out var b))
+        if (string.IsNullOrWhiteSpace(SelectedLiveTag.WriteValue))
         {
-            value = b;
-        }
-        else if (double.TryParse(TagWriteValue, System.Globalization.NumberStyles.Float,
-                     System.Globalization.CultureInfo.InvariantCulture, out var d))
-        {
-            value = d;
+            AppendLog($"Tag write: enter a value for '{SelectedLiveTag.TagId}'");
+            return;
         }
 
-        var result = await _tagWriter.WriteAsync(SelectedLiveTag.TagId, value, CancellationToken.None);
+        var result = await _tagWriter.WriteAsync(
+            SelectedLiveTag.TagId, ParseWriteValue(SelectedLiveTag.WriteValue), CancellationToken.None);
         AppendLog(result.Success
-            ? $"Tag write OK: {SelectedLiveTag.TagId}={TagWriteValue}"
-            : $"Tag write FAIL: {result.ErrorCode} {result.Message}");
+            ? $"Tag write OK: {SelectedLiveTag.TagId}={SelectedLiveTag.WriteValue}"
+            : $"Tag write FAIL: {SelectedLiveTag.TagId} {result.ErrorCode} {result.Message}");
         RefreshAuditPanel();
     }
+
+    [RelayCommand]
+    private async Task WriteAllTagsAsync()
+    {
+        if (_tagWriter is null)
+        {
+            AppendLog("Batch write: no tag writer registered");
+            return;
+        }
+
+        var pending = LiveTags.Where(r => r.CanWrite && !string.IsNullOrWhiteSpace(r.WriteValue)).ToList();
+        if (pending.Count == 0)
+        {
+            AppendLog("Batch write: no writable rows with values");
+            return;
+        }
+
+        var ok = 0;
+        var failed = 0;
+        foreach (var row in pending)
+        {
+            var result = await _tagWriter.WriteAsync(row.TagId, ParseWriteValue(row.WriteValue), CancellationToken.None);
+            if (result.Success)
+            {
+                ok++;
+            }
+            else
+            {
+                failed++;
+                AppendLog($"Tag write FAIL: {row.TagId} {result.ErrorCode} {result.Message}");
+            }
+        }
+
+        AppendLog($"Batch write: {ok} OK, {failed} FAIL ({pending.Count} tags)");
+        RefreshAuditPanel();
+    }
+
+    private static object ParseWriteValue(string text) =>
+        bool.TryParse(text, out var b)
+            ? b
+            : double.TryParse(text, System.Globalization.NumberStyles.Float,
+                  System.Globalization.CultureInfo.InvariantCulture, out var d)
+                ? d
+                : text;
 
     private void OnTagChanged(TagSnapshot _)
     {
@@ -444,7 +538,72 @@ public partial class DeviceDebugViewModel : ObservableObject
             row.ValueText = snap.Value?.ToString() ?? "-";
             row.Unit = snap.Unit ?? row.Unit;
             row.Quality = snap.Quality.ToString();
+            row.QualityLight = snap.Quality switch
+            {
+                TagQuality.Good => ShellStatus.Good,
+                TagQuality.Bad => ShellStatus.Bad,
+                TagQuality.Stale => ShellStatus.Warning,
+                _ => ShellStatus.Neutral
+            };
             row.Updated = snap.UpdatedUtc.ToLocalTime().ToString("HH:mm:ss.fff");
+
+            RecordTrendSample(row.TagId, snap);
+        }
+    }
+
+    /// <summary>
+    /// Appends one history sample per fresh snapshot (skips repeats between 250ms UI ticks) and
+    /// mirrors it into the live trend when the tag is selected.
+    /// </summary>
+    private void RecordTrendSample(string tagId, TagSnapshot snap)
+    {
+        if (snap.Quality != TagQuality.Good || !TryGetNumeric(snap.Value, out var value))
+        {
+            return;
+        }
+
+        if (_lastTrendSampleUtc.TryGetValue(tagId, out var last) && snap.UpdatedUtc <= last)
+        {
+            return;
+        }
+
+        _lastTrendSampleUtc[tagId] = snap.UpdatedUtc;
+
+        var history = _trendHistory.TryGetValue(tagId, out var existing)
+            ? existing
+            : _trendHistory[tagId] = [];
+        history.Add(value);
+        while (history.Count > MaxTrendSamples)
+        {
+            history.RemoveAt(0);
+        }
+
+        if (SelectedLiveTag?.TagId.Equals(tagId, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            TrendValues.Add(value);
+            while (TrendValues.Count > MaxTrendSamples)
+            {
+                TrendValues.RemoveAt(0);
+            }
+        }
+    }
+
+    private static bool TryGetNumeric(object? value, out double result)
+    {
+        switch (value)
+        {
+            case double d:
+                result = d;
+                return true;
+            case int i:
+                result = i;
+                return true;
+            case string s:
+                return double.TryParse(s, System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out result);
+            default:
+                result = 0;
+                return false;
         }
     }
 

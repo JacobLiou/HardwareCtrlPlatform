@@ -1,6 +1,7 @@
 <UserControl x:Class="Station.App.Views.StationHomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:Station.Shell;assembly=Station.Shell">
   <Grid Margin="24">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
@@ -17,6 +18,9 @@
 
     <StackPanel Grid.Row="1" Margin="0,12,0,0">
       <StackPanel Orientation="Horizontal">
+        <shell:StatusLight Status="{Binding StateLightStatus}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
         <TextBlock FontSize="16" Text="{Binding StateText, StringFormat=State: {0}}" />
         <TextBlock Margin="16,2,0,0"
                    Opacity="0.8"
@@ -26,14 +30,8 @@
                    Text="{Binding LastSessionText}" />
       </StackPanel>
       <TextBlock Margin="0,6,0,0" Opacity="0.8" Text="{Binding DevicesText}" />
-      <TextBlock Margin="0,6,0,0"
-                 Foreground="DarkRed"
-                 TextWrapping="Wrap"
-                 Text="{Binding FaultText}" />
-      <TextBlock Margin="0,4,0,0"
-                 Foreground="DarkOrange"
-                 TextWrapping="Wrap"
-                 Text="{Binding InterlockText}" />
+      <shell:AlarmBanner Severity="Error" Message="{Binding FaultText}" />
+      <shell:AlarmBanner Severity="Warning" Message="{Binding InterlockText}" />
     </StackPanel>
 
     <ListBox Grid.Row="2"
@@ -43,11 +41,9 @@
       <ListBox.ItemTemplate>
         <DataTemplate>
           <StackPanel Orientation="Horizontal" Margin="0,3">
-            <Ellipse Width="10"
-                     Height="10"
-                     Margin="0,0,8,0"
-                     VerticalAlignment="Center"
-                     Fill="{Binding StatusBrush}" />
+            <shell:StatusLight Status="{Binding LightStatus}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
             <TextBlock Width="160"
                        FontWeight="SemiBold"
                        Text="{Binding Name}" />

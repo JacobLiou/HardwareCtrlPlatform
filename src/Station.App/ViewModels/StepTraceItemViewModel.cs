@@ -1,5 +1,5 @@
-using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Station.Shell;
 using Station.Workflow;
 
 namespace Station.App.ViewModels;
@@ -7,12 +7,6 @@ namespace Station.App.ViewModels;
 /// <summary>UI projection of one <see cref="WorkflowStepTrace"/> (workflow stays MVVM-free).</summary>
 public partial class StepTraceItemViewModel : ObservableObject
 {
-    private static readonly Brush PendingBrush = Freeze(Brushes.Gray);
-    private static readonly Brush RunningBrush = Freeze(Brushes.DodgerBlue);
-    private static readonly Brush PassedBrush = Freeze(Brushes.Green);
-    private static readonly Brush FailedBrush = Freeze(Brushes.DarkRed);
-    private static readonly Brush AbortedBrush = Freeze(Brushes.DarkOrange);
-
     private readonly WorkflowStepTrace _trace;
 
     public StepTraceItemViewModel(WorkflowStepTrace trace)
@@ -33,7 +27,7 @@ public partial class StepTraceItemViewModel : ObservableObject
     private string _attemptsText = "";
 
     [ObservableProperty]
-    private Brush _statusBrush = PendingBrush;
+    private ShellStatus _lightStatus = ShellStatus.Neutral;
 
     public bool IsRunning => _trace.Status == WorkflowStepStatus.Running;
 
@@ -41,13 +35,13 @@ public partial class StepTraceItemViewModel : ObservableObject
     public void UpdateFromTrace()
     {
         StatusText = _trace.Status.ToString();
-        StatusBrush = _trace.Status switch
+        LightStatus = _trace.Status switch
         {
-            WorkflowStepStatus.Running => RunningBrush,
-            WorkflowStepStatus.Passed => PassedBrush,
-            WorkflowStepStatus.Failed => FailedBrush,
-            WorkflowStepStatus.Aborted => AbortedBrush,
-            _ => PendingBrush
+            WorkflowStepStatus.Running => ShellStatus.Running,
+            WorkflowStepStatus.Passed => ShellStatus.Good,
+            WorkflowStepStatus.Failed => ShellStatus.Bad,
+            WorkflowStepStatus.Aborted => ShellStatus.Warning,
+            _ => ShellStatus.Neutral
         };
         AttemptsText = _trace.MaxAttempts > 1 ? $"{_trace.Attempt}/{_trace.MaxAttempts}" : "";
         RefreshElapsed();
@@ -65,11 +59,5 @@ public partial class StepTraceItemViewModel : ObservableObject
             : _trace.Duration is { } duration
                 ? $"{duration.TotalSeconds:0.0}s"
                 : "-";
-    }
-
-    private static Brush Freeze(Brush brush)
-    {
-        brush.Freeze();
-        return brush;
     }
 }

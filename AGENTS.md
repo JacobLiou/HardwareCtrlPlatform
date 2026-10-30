@@ -17,13 +17,14 @@ Personal reusable platform for **quickly scaffolding station HMI / workstation c
 ## Layering
 
 ```text
-Station.App -> Station.Workflow / Station.Session
+Station.App -> Station.Workflow / Station.Session / Station.Shell
 Station.App -> Device.Hosting
 Station.Session -> Station.Workflow
 Device.Hosting -> Device.Client / Simulators / Drivers.Udl / Drivers.Samples / Server / Contracts
 ```
 
 - View / ViewModel: display + call `IStationWorkflow`. No COM / UDL ProgID in UI.
+- Shell controls (`Station.Shell`): `StatusLight` / `AlarmBanner` / `TrendChart` + `StationTheme.xaml` (merge in `App.xaml`; pure WPF, no device references).
 - Device wiring: `AddDevicePlatform` + `Devices:Entries` (`Simulator` | `Udl` | `Native`).
 - When UDL is incomplete: implement a **Native** driver (see `docs/Adding-Native-Driver.md`).
 - Workflow: explicit states; cancel / timeout / Fault via `StationWorkflowBase` (no Polly).

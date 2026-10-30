@@ -28,6 +28,7 @@ It is intentionally free of product station business logic.
 ┌──────────────────── Station.App (WPF template) ────────────────────┐
 │  MainViewModel ──► IStationWorkflow (TemplateStationWorkflow)      │
 │    Steps / RunLog / Interlock / Session text                       │
+│  Station.Shell: StatusLight / AlarmBanner / TrendChart + theme     │
 └─────────────────────────────┬────────────────────────────────────┘
                               │
 ┌─────────────────────────────▼────────────────────────────────────┐
@@ -56,6 +57,7 @@ It is intentionally free of product station business logic.
 | `Device.Hosting` | Config + composite resolver + lifecycle + Tag DI + `AddDevicePlatform` |
 | `Device.Tags` | Tag registry, poller, writer adapters, in-memory store |
 | `Device.Simulators` | Simulator devices + fault injection + `SimulatorPlatformFactory` |
+| `Station.Shell` | WPF control library: `StatusLight` / `AlarmBanner` / `TrendChart` + `StationTheme` |
 | `Station.Workflow` | Workflow shell: steps / traces / interlocks / cancel / timeout / Fault / Reset |
 | `Station.Session` | `SessionRecord` + JSON store (pending→uploaded) + `SessionRecorder` |
 | `Station.App` | WPF station template |
@@ -81,6 +83,7 @@ It is intentionally free of product station business logic.
 | `TemplateStationWorkflow` | `Station.App` | SelfTest → Sample → Report template flow |
 | `TagsReadyInterlock` | `Station.App` | Sample interlock: ≥1 Good-quality tag |
 | `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
+| `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
 | `MainViewModel` | `Station.App` | Start / Abort / Reset + step list / run log / session text |
 | `DeviceDebugViewModel` | `Station.App` | Hsl-style device debug console |
 | `CapabilityProxyFactory` | `Device.Client` | DeviceType → capability proxy |

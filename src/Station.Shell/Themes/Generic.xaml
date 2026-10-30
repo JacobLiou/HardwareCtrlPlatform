@@ -1,0 +1,135 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:Station.Shell">
+
+  <!-- Palette defaults. Apps can override any key by merging StationTheme.xaml (app scope wins). -->
+  <SolidColorBrush x:Key="ShellStatusNeutralBrush" Color="#9E9E9E" />
+  <SolidColorBrush x:Key="ShellStatusRunningBrush" Color="#1E90FF" />
+  <SolidColorBrush x:Key="ShellStatusGoodBrush" Color="#2E9E4F" />
+  <SolidColorBrush x:Key="ShellStatusWarningBrush" Color="#E08600" />
+  <SolidColorBrush x:Key="ShellStatusBadBrush" Color="#D32F2F" />
+  <SolidColorBrush x:Key="ShellAlarmInfoBrush" Color="#1976D2" />
+  <SolidColorBrush x:Key="ShellAlarmWarningBrush" Color="#E08600" />
+  <SolidColorBrush x:Key="ShellAlarmErrorBrush" Color="#D32F2F" />
+  <SolidColorBrush x:Key="ShellAlarmInfoBackgroundBrush" Color="#F0F6FC" />
+  <SolidColorBrush x:Key="ShellAlarmWarningBackgroundBrush" Color="#FDF6E7" />
+  <SolidColorBrush x:Key="ShellAlarmErrorBackgroundBrush" Color="#FDF0F0" />
+  <SolidColorBrush x:Key="ShellTrendLineBrush" Color="#1E90FF" />
+  <SolidColorBrush x:Key="ShellTrendBackgroundBrush" Color="#FAFAFA" />
+  <SolidColorBrush x:Key="ShellBorderBrush" Color="#CCCCCC" />
+
+  <Style TargetType="{x:Type local:StatusLight}">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Width" Value="12" />
+    <Setter Property="Height" Value="12" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type local:StatusLight}">
+          <Ellipse x:Name="Light" Fill="{DynamicResource ShellStatusNeutralBrush}" />
+          <ControlTemplate.Triggers>
+            <Trigger Property="Status" Value="Running">
+              <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ShellStatusRunningBrush}" />
+              <Trigger.EnterActions>
+                <BeginStoryboard x:Name="Pulse">
+                  <Storyboard RepeatBehavior="Forever">
+                    <DoubleAnimation Storyboard.TargetName="Light"
+                                     Storyboard.TargetProperty="Opacity"
+                                     From="1" To="0.25" Duration="0:0:0.6"
+                                     AutoReverse="True" />
+                  </Storyboard>
+                </BeginStoryboard>
+              </Trigger.EnterActions>
+              <Trigger.ExitActions>
+                <RemoveStoryboard BeginStoryboardName="Pulse" />
+              </Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="Status" Value="Good">
+              <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ShellStatusGoodBrush}" />
+            </Trigger>
+            <Trigger Property="Status" Value="Warning">
+              <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ShellStatusWarningBrush}" />
+            </Trigger>
+            <Trigger Property="Status" Value="Bad">
+              <Setter TargetName="Light" Property="Fill" Value="{DynamicResource ShellStatusBadBrush}" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="{x:Type local:AlarmBanner}">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type local:AlarmBanner}">
+          <Border x:Name="Root"
+                  Background="{DynamicResource ShellAlarmInfoBackgroundBrush}"
+                  BorderBrush="{DynamicResource ShellAlarmInfoBrush}"
+                  BorderThickness="3,0,0,0"
+                  CornerRadius="2"
+                  Padding="8,4">
+            <TextBlock Text="{TemplateBinding Message}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Severity" Value="Warning">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource ShellAlarmWarningBackgroundBrush}" />
+              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource ShellAlarmWarningBrush}" />
+            </Trigger>
+            <Trigger Property="Severity" Value="Error">
+              <Setter TargetName="Root" Property="Background" Value="{DynamicResource ShellAlarmErrorBackgroundBrush}" />
+              <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource ShellAlarmErrorBrush}" />
+            </Trigger>
+            <Trigger Property="Message" Value="">
+              <Setter TargetName="Root" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Message" Value="{x:Null}">
+              <Setter TargetName="Root" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <Style TargetType="{x:Type local:TrendChart}">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="MinHeight" Value="60" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="{x:Type local:TrendChart}">
+          <Border Background="{DynamicResource ShellTrendBackgroundBrush}"
+                  BorderBrush="{DynamicResource ShellBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="2">
+            <Grid ClipToBounds="True" Margin="2">
+              <TextBlock x:Name="PART_EmptyText"
+                         Text="no data"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Opacity="0.45" />
+              <Polyline x:Name="PART_Line"
+                        Stroke="{DynamicResource ShellTrendLineBrush}"
+                        StrokeThickness="1.5"
+                        StrokeLineJoin="Round" />
+              <TextBlock x:Name="PART_MaxText"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Top"
+                         FontSize="10"
+                         Opacity="0.6" />
+              <TextBlock x:Name="PART_MinText"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Bottom"
+                         FontSize="10"
+                         Opacity="0.6" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+</ResourceDictionary>

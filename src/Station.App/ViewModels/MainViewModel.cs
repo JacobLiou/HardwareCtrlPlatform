@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Device.Hosting;
 using Microsoft.Extensions.Configuration;
 using Station.Session;
+using Station.Shell;
 using Station.Workflow;
 
 namespace Station.App.ViewModels;
@@ -50,6 +51,9 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _stateText = WorkstationState.Idle.ToString();
+
+    [ObservableProperty]
+    private ShellStatus _stateLightStatus = ShellStatus.Neutral;
 
     [ObservableProperty]
     private string _faultText = "";
@@ -115,6 +119,12 @@ public partial class MainViewModel : ObservableObject
     private void RefreshState(WorkstationState state)
     {
         StateText = state.ToString();
+        StateLightStatus = state switch
+        {
+            WorkstationState.Running => ShellStatus.Running,
+            WorkstationState.Fault => ShellStatus.Bad,
+            _ => ShellStatus.Neutral
+        };
         FaultText = _workflow.FaultInfo is null
             ? ""
             : $"Fault: {_workflow.FaultInfo.Reason}";

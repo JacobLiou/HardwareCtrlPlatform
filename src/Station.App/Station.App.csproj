@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Station.Workflow\Station.Workflow.csproj" />
     <ProjectReference Include="..\Station.Session\Station.Session.csproj" />
+    <ProjectReference Include="..\Station.Shell\Station.Shell.csproj" />
     <ProjectReference Include="..\Device.Hosting\Device.Hosting.csproj" />
     <ProjectReference Include="..\Device.Client\Device.Client.csproj" />
     <ProjectReference Include="..\Device.Contracts\Device.Contracts.csproj" />

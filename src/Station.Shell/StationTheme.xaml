@@ -1,0 +1,46 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    App-facing shell theme. Merge in App.xaml; these palette keys override the control-library
+    defaults in Themes/Generic.xaml, so editing this file re-themes every shell control.
+  -->
+  <SolidColorBrush x:Key="ShellStatusNeutralBrush" Color="#9E9E9E" />
+  <SolidColorBrush x:Key="ShellStatusRunningBrush" Color="#1E90FF" />
+  <SolidColorBrush x:Key="ShellStatusGoodBrush" Color="#2E9E4F" />
+  <SolidColorBrush x:Key="ShellStatusWarningBrush" Color="#E08600" />
+  <SolidColorBrush x:Key="ShellStatusBadBrush" Color="#D32F2F" />
+  <SolidColorBrush x:Key="ShellAlarmInfoBrush" Color="#1976D2" />
+  <SolidColorBrush x:Key="ShellAlarmWarningBrush" Color="#E08600" />
+  <SolidColorBrush x:Key="ShellAlarmErrorBrush" Color="#D32F2F" />
+  <SolidColorBrush x:Key="ShellAlarmInfoBackgroundBrush" Color="#F0F6FC" />
+  <SolidColorBrush x:Key="ShellAlarmWarningBackgroundBrush" Color="#FDF6E7" />
+  <SolidColorBrush x:Key="ShellAlarmErrorBackgroundBrush" Color="#FDF0F0" />
+  <SolidColorBrush x:Key="ShellTrendLineBrush" Color="#1E90FF" />
+  <SolidColorBrush x:Key="ShellTrendBackgroundBrush" Color="#FAFAFA" />
+  <SolidColorBrush x:Key="ShellBorderBrush" Color="#CCCCCC" />
+
+  <Style x:Key="ShellHeaderTextStyle" TargetType="TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+
+  <Style x:Key="ShellSubtleTextStyle" TargetType="TextBlock">
+    <Setter Property="Opacity" Value="0.75" />
+  </Style>
+
+  <Style x:Key="ShellMonoTextStyle" TargetType="TextBox">
+    <Setter Property="FontFamily" Value="Consolas" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="IsReadOnly" Value="True" />
+  </Style>
+
+  <Style x:Key="ShellCardBorderStyle" TargetType="Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource ShellBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="8" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+</ResourceDictionary>
