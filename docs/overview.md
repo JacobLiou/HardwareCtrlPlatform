@@ -58,6 +58,7 @@ It is intentionally free of product station business logic.
 | `Device.Tags` | Tag registry, poller, writer adapters, in-memory store |
 | `Device.Simulators` | Simulator devices + fault injection + `SimulatorPlatformFactory` |
 | `Station.Shell` | WPF control library: `StatusLight` / `AlarmBanner` / `TrendChart` + `StationTheme` |
+| `Station.Observability` | Date-rolled file log provider + `AddStationFileLogging` (BCL, no Serilog) |
 | `Station.Alarms` | Alarm rules (threshold / quality) + latching engine + start interlock |
 | `Station.Workflow` | Workflow shell: steps / traces / interlocks / cancel / timeout / Fault / Reset |
 | `Station.Session` | `SessionRecord` + JSON store (pending→uploaded) + `SessionRecorder` |
@@ -86,6 +87,8 @@ It is intentionally free of product station business logic.
 | `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
 | `IUploadGateway` / `SessionUploadDispatcher` | `Station.Session` | Idempotent outbound upload + bounded retry + retransmission |
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
+| `StationFileLoggerProvider` / `AddStationFileLogging` | `Station.Observability` | Date-rolled file logging (`StationLog` config; BCL only) |
+| `LoggingDeviceCommandAuditor` | `Device.Server` | Mirrors every device command audit entry into structured logging |
 | `AlarmEngine` / `AlarmDefinition` | `Station.Alarms` | Tag threshold / quality rules, latching + acknowledge |
 | `NoActiveAlarmsInterlock` | `Station.Alarms` | Start gate: rejects Start while blocking alarms are active |
 | `MainViewModel` | `Station.App` | Start / Abort / Reset + step list / run log / session text |
@@ -99,6 +102,7 @@ It is intentionally free of product station business logic.
 - `docs/Tag-Data-Plane.md`
 - `docs/Workflow-Trace-And-Session.md`
 - `docs/Alarm-System.md`
+- `docs/Observability.md`
 - `docs/Engineering.md`
 - `docs/UDL-Device-Platform-README.md`
 - `docs/Error-Code-Catalog.md`

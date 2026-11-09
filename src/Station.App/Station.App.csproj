@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Station.Session\Station.Session.csproj" />
     <ProjectReference Include="..\Station.Shell\Station.Shell.csproj" />
     <ProjectReference Include="..\Station.Alarms\Station.Alarms.csproj" />
+    <ProjectReference Include="..\Station.Observability\Station.Observability.csproj" />
     <ProjectReference Include="..\Device.Hosting\Device.Hosting.csproj" />
     <ProjectReference Include="..\Device.Client\Device.Client.csproj" />
     <ProjectReference Include="..\Device.Contracts\Device.Contracts.csproj" />

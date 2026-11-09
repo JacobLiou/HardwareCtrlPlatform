@@ -1,6 +1,8 @@
+using Device.Contracts.Tags;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Station.Workflow;
 
@@ -23,7 +25,7 @@ public static class AlarmServiceCollectionExtensions
         {
             var options = sp.GetRequiredService<IOptions<AlarmPlatformOptions>>().Value;
             var tagStore = sp.GetRequiredService<Device.Contracts.Tags.ITagStore>();
-            return new AlarmEngine(tagStore, options.ToDefinitions());
+            return new AlarmEngine(tagStore, options.ToDefinitions(), sp.GetService<ILogger<AlarmEngine>>());
         });
         services.TryAddSingleton<IWorkflowInterlock, NoActiveAlarmsInterlock>();
         return services;

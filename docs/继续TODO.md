@@ -64,9 +64,9 @@
 
 ### 10. 可观测与运维
 
-- 结构化日志、运行 ID、性能计数（步耗时、设备 RT）
+- 结构化日志、运行 ID、性能计数（步耗时、设备 RT）→ **P9 已落地文件日志**（`Station.Observability`，见 docs/Observability.md）
 - 健康仪表板（全设备 Health 一览）
-- 现场排障包（配置快照 + 最近 N 条命令）
+- 现场排障包（配置快照 + 最近 N 条命令）→ 命令审计已进日志，排障包约定见 docs/Observability.md
 
 ---
 
@@ -79,11 +79,14 @@ P5  Session 本地落盘（追溯最小集）          ✔ 完成（pending/uplo
 P6  Shell 控件库 + Debug 自动刷新/趋势      ✔ 完成（Station.Shell + TrendChart + 批量写）
 P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.Alarms + NoActiveAlarmsInterlock，见 docs/Alarm-System.md）
 P8  出站适配 + 工程化模板                   ✔ 完成（IUploadGateway 幂等补传 + New-Station/Publish-Station/CI，见 docs/Engineering.md）
+P9  文件日志 + 关键事件落盘（可观测）        ✔ 完成（Station.Observability 滚动文件 + Workflow/Alarm/Session/命令审计接线，见 docs/Observability.md）
 ```
 
-路线图 P3–P8 全部落地。下一阶段建议（有真实工位后）：
-- 配置热加载边界、SQLite Session 存储、上传网关真实对接（按 MES 协议实现 IUploadGateway）
-- 报警历史/屏蔽、结构化日志与运维面板
+路线图 P3–P9 全部落地。下一阶段建议（有真实工位后）：
+- P10 报警历史 + 屏蔽（shelving）+ 频次统计（搭 P9 日志底座的顺风车）
+- P11 配置启动校验（fail-fast）+ 热加载边界（Devices/Tags/Alarms 交叉引用）
+- P12 Session 历史 Tab（现场回看，不急着换 SQLite）
+- SQLite Session 存储、上传网关真实对接（按 MES 协议实现 IUploadGateway）
 - `dotnet new` 打包模板（当 2+ 真实工位出现后再抽象）
 
 刻意往后放： LabVIEW 级随意搭 UI、通用运动/视觉、一次对接所有 MES。

@@ -51,7 +51,10 @@ public static class DevicePlatformServiceCollectionExtensions
 
     private static IServiceCollection AddDevicePlatformCore(IServiceCollection services)
     {
-        services.AddSingleton<IDeviceCommandAuditor, InMemoryDeviceCommandAuditor>();
+        services.AddSingleton<InMemoryDeviceCommandAuditor>();
+        services.AddSingleton<IDeviceCommandAuditor>(sp => new LoggingDeviceCommandAuditor(
+            sp.GetRequiredService<InMemoryDeviceCommandAuditor>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<LoggingDeviceCommandAuditor>>()));
         services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<IOptions<DevicePlatformOptions>>().Value;
@@ -81,7 +84,9 @@ public static class DevicePlatformServiceCollectionExtensions
                 sp.GetRequiredService<InProcessDeviceRuntime>(),
                 sp.GetRequiredService<IDeviceCommandAuditor>()));
 
-        services.AddSingleton<IDevicePlatformLifecycle, DevicePlatformLifecycle>();
+        services.AddSingleton<IDevicePlatformLifecycle>(sp => new DevicePlatformLifecycle(
+            sp.GetRequiredService<InProcessDeviceRuntime>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<DevicePlatformLifecycle>>()));
 
         services.AddSingleton<IReadOnlyList<DeviceDefinition>>(sp =>
             sp.GetRequiredService<InProcessDeviceRuntime>().Registry.ListDefinitions());

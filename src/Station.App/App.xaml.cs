@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Station.Alarms;
 using Station.App.ViewModels;
 using Station.App.Workflow;
+using Station.Observability;
 using Station.Session;
 using Station.Workflow;
 
@@ -27,10 +28,11 @@ public partial class App : System.Windows.Application
                 config.SetBasePath(AppContext.BaseDirectory);
                 config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
             })
-            .ConfigureLogging(logging =>
+            .ConfigureLogging((context, logging) =>
             {
                 logging.ClearProviders();
                 logging.AddDebug();
+                logging.AddStationFileLogging(context.Configuration);
                 logging.SetMinimumLevel(LogLevel.Information);
             })
             .ConfigureServices((context, services) =>
@@ -52,6 +54,12 @@ public partial class App : System.Windows.Application
         await lifecycle.ConnectAllAsync();
 
         WireSessionMeasurements(_host.Services);
+
+        _host.Services.GetRequiredService<ILogger<App>>().LogInformation(
+            "Station {DisplayName} v{Version} started — devices: {DeviceCount}",
+            _host.Services.GetRequiredService<IConfiguration>()["Station:DisplayName"],
+            typeof(App).Assembly.GetName().Version?.ToString(3),
+            _host.Services.GetRequiredService<IDeviceRegistrationSummary>().Count);
 
         var window = _host.Services.GetRequiredService<MainWindow>();
         window.Show();

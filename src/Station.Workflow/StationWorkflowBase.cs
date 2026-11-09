@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 namespace Station.Workflow;
 
 /// <summary>
@@ -10,6 +12,7 @@ public abstract class StationWorkflowBase : IStationWorkflow
     private readonly object _gate = new();
     private readonly List<IWorkflowInterlock> _interlocks = new();
     private readonly List<WorkflowStepTrace> _stepTraces = new();
+    private readonly ILogger? _logger;
     private CancellationTokenSource? _abortCts;
     private Task? _runTask;
     private volatile bool _abortRequested;
@@ -17,11 +20,13 @@ public abstract class StationWorkflowBase : IStationWorkflow
 
     protected StationWorkflowBase(
         WorkflowRunOptions? options = null,
-        IEnumerable<IWorkflowInterlock>? interlocks = null)
+        IEnumerable<IWorkflowInterlock>? interlocks = null,
+        ILogger? logger = null)
     {
         Options = options ?? WorkflowRunOptions.Default;
         Steps = new WorkflowStepRunner(Options);
         Steps.StepTraceChanged += OnRunnerStepTraceChanged;
+        _logger = logger;
         if (interlocks is not null)
         {
             _interlocks.AddRange(interlocks);
@@ -83,7 +88,15 @@ public abstract class StationWorkflowBase : IStationWorkflow
                 throw new InvalidOperationException("A workflow run is already in progress.");
             }
 
-            RejectIfInterlocksNotSatisfied_NoLock();
+            try
+            {
+                RejectIfInterlocksNotSatisfied_NoLock();
+            }
+            catch (WorkflowStartRejectedException ex)
+            {
+                _logger?.LogWarning("Start rejected by interlocks: {Reasons}", string.Join("; ", ex.Reasons));
+                throw;
+            }
 
             _abortRequested = false;
             FaultInfo = null;
@@ -102,6 +115,7 @@ public abstract class StationWorkflowBase : IStationWorkflow
 
             runToken = linked.Token;
             SetState_NoLock(WorkstationState.Running);
+            _logger?.LogInformation("Run {RunId} started", RunId);
             _runTask = RunCoreAsync(linked, runToken);
         }
 
@@ -129,6 +143,8 @@ public abstract class StationWorkflowBase : IStationWorkflow
             _abortCts?.Cancel();
             run = _runTask;
         }
+
+        _logger?.LogInformation("Abort requested (run {RunId})", RunId);
 
         if (run is not null)
         {
@@ -196,6 +212,27 @@ public abstract class StationWorkflowBase : IStationWorkflow
         }
 
         RunCompleted?.Invoke(this, runTrace);
+        LogRunSummary(runTrace);
+    }
+
+    private void LogRunSummary(WorkflowRunTrace trace)
+    {
+        if (_logger is null)
+        {
+            return;
+        }
+
+        var failed = trace.Steps.Count(s => s.Status == WorkflowStepStatus.Failed);
+        var summary = $"Run {trace.RunId:N} {trace.Result} in {trace.Duration.TotalSeconds:0.0}s" +
+            $" — steps: {trace.Steps.Count} (failed: {failed})";
+        if (trace.Fault is not null)
+        {
+            _logger.LogError("{Summary} — fault: {Reason}", summary, trace.Fault.Reason);
+        }
+        else
+        {
+            _logger.LogInformation("{Summary}", summary);
+        }
     }
 
     private WorkflowRunTrace EndRun()
@@ -293,6 +330,15 @@ public abstract class StationWorkflowBase : IStationWorkflow
         }
 
         State = next;
+        if (next == WorkstationState.Fault && FaultInfo is not null)
+        {
+            _logger?.LogError("Workflow state → Fault: {Reason}", FaultInfo.Reason);
+        }
+        else
+        {
+            _logger?.LogInformation("Workflow state → {State}", next);
+        }
+
         StateChanged?.Invoke(this, next);
     }
 }

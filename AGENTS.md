@@ -13,13 +13,14 @@ Personal reusable platform for **quickly scaffolding station HMI / workstation c
 - Session persistence (P5): `SessionRecorder` subscribes `RunCompleted` → `SessionRecord` → JSON pending/uploaded (`Station.Session`, local save before any upload). No Polly for device IO in this layer.
 - Alarm system (P7): config `Alarms` → `AlarmEngine` (threshold / quality rules, latching + ack) → `NoActiveAlarmsInterlock` rejects Start while blocking alarms are active. See `docs/Alarm-System.md`.
 - Outbound upload (P8): `IUploadGateway` (idempotent by SessionId) + `SessionUploadDispatcher` (bounded retry, pending retransmission). `FileUploadGateway` = MES stand-in. See `docs/Engineering.md`.
+- File logging (P9): `Station.Observability` date-rolled `StationLog` provider (`AddStationFileLogging`, BCL only — no Serilog); Workflow / Alarm / Session / device command audit events land in `logs/station-yyyyMMdd.log`. See `docs/Observability.md`.
 - Device runtime (P3): `IDeviceConnection` lifecycle, `ResourceId ?? DeviceId` serial scheduling, command audit at client dispatch, Simulator `Devices:FaultInjection`. See `docs/Device-Runtime.md`. No Polly for device IO in this layer.
 - Tag data plane (P4): config Tags → `ITagStore` / `ITagWriter` + Hosting poller. See `docs/Tag-Data-Plane.md`.
 
 ## Layering
 
 ```text
-Station.App -> Station.Workflow / Station.Session / Station.Shell / Station.Alarms
+Station.App -> Station.Workflow / Station.Session / Station.Shell / Station.Alarms / Station.Observability
 Station.App -> Device.Hosting
 Station.Session -> Station.Workflow
 Station.Alarms -> Station.Workflow + Device.Contracts

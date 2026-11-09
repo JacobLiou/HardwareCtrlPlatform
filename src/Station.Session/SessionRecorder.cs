@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Station.Workflow;
 
@@ -21,13 +22,16 @@ public sealed class SessionSavedEventArgs : EventArgs
 public sealed class SessionRecorder
 {
     private readonly ISessionStore _store;
+    private readonly ILogger<SessionRecorder>? _logger;
 
     public SessionRecorder(
         IStationWorkflow workflow,
         ISessionStore store,
-        IOptions<SessionOptions> options)
+        IOptions<SessionOptions> options,
+        ILogger<SessionRecorder>? logger = null)
     {
         _store = store;
+        _logger = logger;
         Metadata = new SessionMetadata
         {
             StationId = options.Value.StationId,
@@ -59,11 +63,15 @@ public sealed class SessionRecorder
         try
         {
             var filePath = await _store.SaveAsync(record, cancellationToken).ConfigureAwait(false);
+            _logger?.LogInformation(
+                "Session {SessionId} saved to pending ({Result}, {Steps} steps): {Path}",
+                record.SessionId, record.Result, record.Steps.Count, filePath);
             SessionSaved?.Invoke(this, new SessionSavedEventArgs { Record = record, FilePath = filePath });
         }
         catch (Exception ex)
         {
             // Local save failures must never crash the station; surface them and keep running.
+            _logger?.LogError(ex, "Session {SessionId} save FAILED — not persisted locally", record.SessionId);
             SessionSaved?.Invoke(this, new SessionSavedEventArgs { Record = record, Error = ex.Message });
         }
     }

@@ -53,6 +53,7 @@ tests/                每个项目对应测试
 publish/<Station>/    发布输出（git 忽略）
 sessions/pending|uploaded   本地 Session 落盘（运行时生成）
 uploads/              FileUploadGateway 目标目录（模拟远端）
+logs/                 滚动文件日志（station-yyyyMMdd.log，见 docs/Observability.md）
 ```
 
 ## 出站适配（Upload）

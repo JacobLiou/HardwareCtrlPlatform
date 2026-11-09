@@ -1,4 +1,5 @@
 using Device.Contracts.Tags;
+using Microsoft.Extensions.Logging;
 using Station.Workflow;
 
 namespace Station.App.Workflow;
@@ -15,8 +16,9 @@ public sealed class TemplateStationWorkflow : StationWorkflowBase
     public TemplateStationWorkflow(
         ITagStore tagStore,
         IEnumerable<IWorkflowInterlock>? interlocks = null,
-        WorkflowRunOptions? options = null)
-        : base(options, interlocks)
+        WorkflowRunOptions? options = null,
+        ILogger<TemplateStationWorkflow>? logger = null)
+        : base(options, interlocks, logger)
     {
         _tagStore = tagStore;
     }

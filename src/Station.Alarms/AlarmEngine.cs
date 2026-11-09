@@ -1,4 +1,5 @@
 using Device.Contracts.Tags;
+using Microsoft.Extensions.Logging;
 
 namespace Station.Alarms;
 
@@ -33,6 +34,7 @@ public interface IAlarmEngine
 public sealed class AlarmEngine : IAlarmEngine
 {
     private readonly object _gate = new();
+    private readonly ILogger? _logger;
     private readonly Dictionary<string, List<AlarmDefinition>> _rulesByTag =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AlarmDefinition> _rulesById =
@@ -40,7 +42,10 @@ public sealed class AlarmEngine : IAlarmEngine
     private readonly Dictionary<string, ActiveAlarm> _active =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public AlarmEngine(ITagStore tagStore, IEnumerable<AlarmDefinition> definitions)
+    public AlarmEngine(
+        ITagStore tagStore,
+        IEnumerable<AlarmDefinition> definitions,
+        ILogger<AlarmEngine>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(tagStore);
 
@@ -54,6 +59,8 @@ public sealed class AlarmEngine : IAlarmEngine
 
             list.Add(definition);
         }
+
+        _logger = logger;
 
         tagStore.Changed += OnTagChanged;
         foreach (var snapshot in tagStore.Snapshot())
@@ -146,6 +153,7 @@ public sealed class AlarmEngine : IAlarmEngine
 
         if (change is not null)
         {
+            LogChange(change);
             AlarmChanged?.Invoke(this, change);
         }
 
@@ -178,7 +186,37 @@ public sealed class AlarmEngine : IAlarmEngine
     {
         foreach (var change in changes)
         {
+            LogChange(change);
             AlarmChanged?.Invoke(this, change);
+        }
+    }
+
+    private void LogChange(AlarmChangeEventArgs change)
+    {
+        if (_logger is null)
+        {
+            return;
+        }
+
+        switch (change.Kind)
+        {
+            case AlarmChangeKind.Triggered:
+                if (change.Alarm.Definition.Severity == AlarmSeverity.Error)
+                {
+                    _logger.LogError("Alarm triggered: {AlarmId} ({Trigger})", change.Alarm.AlarmId, change.Alarm.TriggerText);
+                }
+                else
+                {
+                    _logger.LogWarning("Alarm triggered: {AlarmId} ({Trigger})", change.Alarm.AlarmId, change.Alarm.TriggerText);
+                }
+
+                break;
+            case AlarmChangeKind.Acknowledged:
+                _logger.LogInformation("Alarm acknowledged: {AlarmId}", change.Alarm.AlarmId);
+                break;
+            case AlarmChangeKind.Cleared:
+                _logger.LogInformation("Alarm cleared: {AlarmId}", change.Alarm.AlarmId);
+                break;
         }
     }
 }
