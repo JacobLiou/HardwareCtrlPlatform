@@ -89,7 +89,8 @@ It is intentionally free of product station business logic.
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
 | `StationFileLoggerProvider` / `AddStationFileLogging` | `Station.Observability` | Date-rolled file logging (`StationLog` config; BCL only) |
 | `LoggingDeviceCommandAuditor` | `Device.Server` | Mirrors every device command audit entry into structured logging |
-| `AlarmEngine` / `AlarmDefinition` | `Station.Alarms` | Tag threshold / quality rules, latching + acknowledge |
+| `AlarmEngine` / `AlarmDefinition` | `Station.Alarms` | Tag threshold / quality rules, latching + acknowledge + shelving |
+| `IAlarmHistoryStore` / `AlarmHistoryRecorder` | `Station.Alarms` | JSONL alarm history (query + trigger statistics) |
 | `NoActiveAlarmsInterlock` | `Station.Alarms` | Start gate: rejects Start while blocking alarms are active |
 | `MainViewModel` | `Station.App` | Start / Abort / Reset + step list / run log / session text |
 | `DeviceDebugViewModel` | `Station.App` | Hsl-style device debug console |

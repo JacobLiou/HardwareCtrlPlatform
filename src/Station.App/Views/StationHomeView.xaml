@@ -10,6 +10,7 @@
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
     <TextBlock Grid.Row="0"
@@ -70,6 +71,11 @@
                       Command="{Binding DataContext.AcknowledgeAlarmCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                       CommandParameter="{Binding AlarmId}"
                       IsEnabled="{Binding CanAck}" />
+              <Button Width="76"
+                      Padding="4,0"
+                      Content="Shelve 30m"
+                      Command="{Binding DataContext.ShelveAlarmCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                      CommandParameter="{Binding AlarmId}" />
             </StackPanel>
           </DataTemplate>
         </ListBox.ItemTemplate>
@@ -99,14 +105,47 @@
       </ListBox.ItemTemplate>
     </ListBox>
 
-    <ListBox Grid.Row="4"
+    <DockPanel Grid.Row="4" Margin="0,12,0,0">
+      <TextBlock DockPanel.Dock="Top"
+                 FontWeight="SemiBold"
+                 Text="Alarm History" />
+      <TextBlock DockPanel.Dock="Top"
+                 Opacity="0.7"
+                 Text="{Binding ShelvedText}" />
+      <TextBlock DockPanel.Dock="Bottom"
+                 Opacity="0.7"
+                 Text="{Binding AlarmStatsText}" />
+      <ListBox Margin="0,4,0,0"
+               MaxHeight="110"
+               FontSize="11"
+               ItemsSource="{Binding AlarmHistory}"
+               HorizontalContentAlignment="Stretch">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,1">
+              <TextBlock Width="86" Text="{Binding TimeText}" Opacity="0.7" />
+              <TextBlock Width="84" Text="{Binding EventText}" FontWeight="SemiBold" />
+              <TextBlock Width="220"
+                         Text="{Binding AlarmIdText}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding AlarmIdText}" />
+              <TextBlock Width="58" Text="{Binding SeverityText}" Opacity="0.6" />
+              <TextBlock Text="{Binding DetailText}"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <ListBox Grid.Row="5"
              Height="140"
              Margin="0,12,0,0"
              FontFamily="Consolas"
              FontSize="11"
              ItemsSource="{Binding RunLog}" />
 
-    <StackPanel Grid.Row="5"
+    <StackPanel Grid.Row="6"
                 Margin="0,16,0,0"
                 Orientation="Horizontal"
                 HorizontalAlignment="Right">

@@ -7,6 +7,9 @@ public sealed class AlarmPlatformOptions
 
     public List<AlarmRuleOptions> Entries { get; set; } = [];
 
+    /// <summary>History persistence + shelving UI backing (bound from <c>Alarms:History</c>).</summary>
+    public AlarmHistoryOptions History { get; set; } = new();
+
     public IReadOnlyList<AlarmDefinition> ToDefinitions()
     {
         var definitions = new List<AlarmDefinition>(Entries.Count);

@@ -16,10 +16,13 @@ namespace Station.App.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     private const int MaxLogLines = 200;
+    private const int MaxHistoryRows = 100;
+    private static readonly TimeSpan DefaultShelveDuration = TimeSpan.FromMinutes(30);
 
     private readonly IStationWorkflow _workflow;
     private readonly SessionRecorder? _sessionRecorder;
     private readonly IAlarmEngine? _alarmEngine;
+    private readonly IAlarmHistoryStore? _alarmHistory;
     private readonly SessionUploadDispatcher? _uploadDispatcher;
     private readonly Dictionary<WorkflowStepTrace, StepTraceItemViewModel> _stepItems = new();
     private readonly DispatcherTimer? _elapsedTimer;
@@ -31,11 +34,13 @@ public partial class MainViewModel : ObservableObject
         IDeviceRegistrationSummary devices,
         SessionRecorder? sessionRecorder = null,
         IAlarmEngine? alarmEngine = null,
-        SessionUploadDispatcher? uploadDispatcher = null)
+        SessionUploadDispatcher? uploadDispatcher = null,
+        IAlarmHistoryStore? alarmHistory = null)
     {
         _workflow = workflow;
         _sessionRecorder = sessionRecorder;
         _alarmEngine = alarmEngine;
+        _alarmHistory = alarmHistory;
         _uploadDispatcher = uploadDispatcher;
 
         var version = GetType().Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
@@ -54,6 +59,11 @@ public partial class MainViewModel : ObservableObject
         {
             _alarmEngine.AlarmChanged += (_, e) => OnUi(() => HandleAlarmChanged(e));
             RefreshAlarms();
+        }
+
+        if (_alarmHistory is not null)
+        {
+            RefreshHistory();
         }
 
         if (_uploadDispatcher is not null)
@@ -104,7 +114,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasActiveAlarms;
 
+    [ObservableProperty]
+    private string _shelvedText = "";
+
+    [ObservableProperty]
+    private string _alarmStatsText = "";
+
     public ObservableCollection<AlarmItemViewModel> Alarms { get; } = new();
+
+    public ObservableCollection<AlarmHistoryItemViewModel> AlarmHistory { get; } = new();
 
     public ObservableCollection<StepTraceItemViewModel> Steps { get; } = new();
 
@@ -167,6 +185,38 @@ public partial class MainViewModel : ObservableObject
     private void AcknowledgeAllAlarms()
     {
         _alarmEngine?.AcknowledgeAll();
+    }
+
+    [RelayCommand]
+    private void ShelveAlarm(string? alarmId)
+    {
+        if (string.IsNullOrWhiteSpace(alarmId) || _alarmEngine is null)
+        {
+            return;
+        }
+
+        if (_alarmEngine.TryShelve(alarmId, DefaultShelveDuration, reason: $"UI shelve {DefaultShelveDuration.TotalMinutes:0}m"))
+        {
+            Log($"Alarm shelved: {alarmId} for {DefaultShelveDuration.TotalMinutes:0} min");
+            RefreshAlarms();
+            RefreshHistory();
+        }
+    }
+
+    [RelayCommand]
+    private void UnshelveAlarm(string? alarmId)
+    {
+        if (string.IsNullOrWhiteSpace(alarmId) || _alarmEngine is null)
+        {
+            return;
+        }
+
+        if (_alarmEngine.TryUnshelve(alarmId))
+        {
+            Log($"Alarm unshelved: {alarmId}");
+            RefreshAlarms();
+            RefreshHistory();
+        }
     }
 
     [RelayCommand]
@@ -270,9 +320,12 @@ public partial class MainViewModel : ObservableObject
         {
             AlarmChangeKind.Triggered => $"Alarm triggered: {e.Alarm.AlarmId} ({e.Alarm.TriggerText})",
             AlarmChangeKind.Acknowledged => $"Alarm acknowledged: {e.Alarm.AlarmId}",
+            AlarmChangeKind.Shelved => $"Alarm shelved: {e.Alarm.AlarmId} ({e.Detail ?? "no reason"})",
+            AlarmChangeKind.Unshelved => $"Alarm unshelved: {e.Alarm.AlarmId} ({e.Detail ?? ""})",
             _ => $"Alarm cleared: {e.Alarm.AlarmId}"
         });
         RefreshAlarms();
+        RefreshHistory();
     }
 
     private void RefreshAlarms()
@@ -308,6 +361,32 @@ public partial class MainViewModel : ObservableObject
         AlarmBannerText = HasActiveAlarms
             ? $"{active.Count} active alarm(s): {string.Join(", ", active.Select(a => a.AlarmId))}"
             : "";
+
+        var shelved = _alarmEngine.ShelvedAlarms;
+        ShelvedText = shelved.Count == 0
+            ? ""
+            : $"Shelved: {string.Join(", ", shelved.Select(s =>
+                $"{s.AlarmId} until {s.ExpiresAtUtc.ToLocalTime().ToString("HH:mm:ss")}"))}";
+    }
+
+    private void RefreshHistory()
+    {
+        if (_alarmHistory is null)
+        {
+            return;
+        }
+
+        var events = _alarmHistory.Query(new AlarmHistoryQuery { MaxCount = MaxHistoryRows });
+        AlarmHistory.Clear();
+        foreach (var alarmEvent in events)
+        {
+            AlarmHistory.Add(new AlarmHistoryItemViewModel(alarmEvent));
+        }
+
+        var statistics = _alarmHistory.GetStatistics(3);
+        AlarmStatsText = statistics.Count == 0
+            ? ""
+            : "Alarm stats (triggers): " + string.Join(", ", statistics.Select(s => $"{s.AlarmId}×{s.Count}"));
     }
 
     private void RefreshElapsed()

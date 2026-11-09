@@ -31,7 +31,13 @@ public enum AlarmChangeKind
     Acknowledged = 1,
 
     /// <summary>Alarm left the active list (condition cleared and acknowledged / non-latching).</summary>
-    Cleared = 2
+    Cleared = 2,
+
+    /// <summary>Alarm was shelved (suppressed) for a duration; it left the active list.</summary>
+    Shelved = 3,
+
+    /// <summary>Shelve expired or was removed; the rule evaluates again from the next snapshot.</summary>
+    Unshelved = 4
 }
 
 public sealed class AlarmChangeEventArgs : EventArgs
@@ -39,4 +45,7 @@ public sealed class AlarmChangeEventArgs : EventArgs
     public required AlarmChangeKind Kind { get; init; }
 
     public required ActiveAlarm Alarm { get; init; }
+
+    /// <summary>Optional context (shelve reason, expiry note) for shelving changes.</summary>
+    public string? Detail { get; init; }
 }

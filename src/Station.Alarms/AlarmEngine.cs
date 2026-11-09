@@ -5,14 +5,18 @@ namespace Station.Alarms;
 
 /// <summary>
 /// Alarm engine: evaluates tag snapshots against <see cref="AlarmDefinition"/> rules,
-/// latches triggered alarms until acknowledged, and exposes the active list.
+/// latches triggered alarms until acknowledged, exposes the active list, and supports
+/// time-boxed shelving (suppression) of rules.
 /// </summary>
 public interface IAlarmEngine
 {
     /// <summary>Active alarms (oldest first). Cleared alarms leave this list.</summary>
     IReadOnlyList<ActiveAlarm> ActiveAlarms { get; }
 
-    /// <summary>Raised on trigger / acknowledge / clear. May fire on the tag poller thread.</summary>
+    /// <summary>Currently shelved (suppressed) rules, oldest shelve first.</summary>
+    IReadOnlyList<ShelvedAlarm> ShelvedAlarms { get; }
+
+    /// <summary>Raised on trigger / acknowledge / clear / shelve / unshelve. May fire on the tag poller thread.</summary>
     event EventHandler<AlarmChangeEventArgs>? AlarmChanged;
 
     /// <summary>Evaluate one snapshot against the rules bound to its tag.</summary>
@@ -23,31 +27,63 @@ public interface IAlarmEngine
 
     /// <summary>Acknowledge every active alarm. Returns the number acknowledged.</summary>
     int AcknowledgeAll();
+
+    /// <summary>
+    /// Shelves a rule for <paramref name="duration"/>: an active instance leaves the list and the
+    /// rule is not evaluated (not even recorded) until unshelved. Returns false for unknown ids.
+    /// </summary>
+    bool TryShelve(string alarmId, TimeSpan duration, string? reason = null);
+
+    /// <summary>Removes a shelve early and re-evaluates the rule against the current tag values.</summary>
+    bool TryUnshelve(string alarmId);
+
+    /// <summary>True while the rule is shelved and the shelve has not expired.</summary>
+    bool IsShelved(string alarmId);
+}
+
+/// <summary>One rule currently shelved (suppressed). Expiry is enforced lazily.</summary>
+public sealed record ShelvedAlarm(
+    AlarmDefinition Definition,
+    DateTimeOffset ShelvedAtUtc,
+    DateTimeOffset ExpiresAtUtc,
+    string? Reason,
+    ActiveAlarm? SuppressedAlarm = null)
+{
+    public string AlarmId => Definition.AlarmId;
 }
 
 /// <summary>
 /// Standard SCADA semantics:
 /// <![CDATA[condition true → Triggered (unack)]]>;
 /// acknowledged while condition true → stays active (acknowledged);
-/// cleared when condition is false AND (acknowledged OR rule is non-latching).
+/// cleared when condition is false AND (acknowledged OR rule is non-latching);
+/// shelved → out of the active list and out of evaluation until unshelve / expiry.
 /// </summary>
 public sealed class AlarmEngine : IAlarmEngine
 {
     private readonly object _gate = new();
     private readonly ILogger? _logger;
+    private readonly ITagStore _tagStore;
+    private readonly TimeProvider _timeProvider;
     private readonly Dictionary<string, List<AlarmDefinition>> _rulesByTag =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AlarmDefinition> _rulesById =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ActiveAlarm> _active =
         new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ShelvedAlarm> _shelved =
+        new(StringComparer.OrdinalIgnoreCase);
 
     public AlarmEngine(
         ITagStore tagStore,
         IEnumerable<AlarmDefinition> definitions,
-        ILogger<AlarmEngine>? logger = null)
+        ILogger<AlarmEngine>? logger = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(tagStore);
+
+        _tagStore = tagStore;
+        _timeProvider = timeProvider ?? TimeProvider.System;
 
         foreach (var definition in definitions)
         {
@@ -80,6 +116,21 @@ public sealed class AlarmEngine : IAlarmEngine
         }
     }
 
+    public IReadOnlyList<ShelvedAlarm> ShelvedAlarms
+    {
+        get
+        {
+            lock (_gate)
+            {
+                var now = _timeProvider.GetUtcNow();
+                return _shelved.Values
+                    .Where(s => s.ExpiresAtUtc > now)
+                    .OrderBy(s => s.ShelvedAtUtc)
+                    .ToArray();
+            }
+        }
+    }
+
     public event EventHandler<AlarmChangeEventArgs>? AlarmChanged;
 
     public void Evaluate(TagSnapshot snapshot)
@@ -94,8 +145,20 @@ public sealed class AlarmEngine : IAlarmEngine
         List<AlarmChangeEventArgs>? pending = null;
         lock (_gate)
         {
+            var now = _timeProvider.GetUtcNow();
             foreach (var rule in rules)
             {
+                if (ExpireShelve_NoLock(rule, now) is { } expired)
+                {
+                    (pending ??= []).Add(expired);
+                    // Fall through: the expired rule evaluates against this snapshot right away.
+                }
+                else if (_shelved.ContainsKey(rule.AlarmId))
+                {
+                    // Shelved (not expired): suppressed entirely — no trigger, no record.
+                    continue;
+                }
+
                 var matches = rule.Matches(snapshot, out var triggerText);
                 if (_active.TryGetValue(rule.AlarmId, out var alarm))
                 {
@@ -111,7 +174,7 @@ public sealed class AlarmEngine : IAlarmEngine
                     alarm = new ActiveAlarm
                     {
                         Definition = rule,
-                        TriggeredAtUtc = DateTimeOffset.UtcNow,
+                        TriggeredAtUtc = now,
                         TriggerText = triggerText,
                         ConditionActive = true
                     };
@@ -140,7 +203,7 @@ public sealed class AlarmEngine : IAlarmEngine
             }
 
             alarm.IsAcknowledged = true;
-            alarm.AcknowledgedAtUtc = DateTimeOffset.UtcNow;
+            alarm.AcknowledgedAtUtc = _timeProvider.GetUtcNow();
             change = alarm.ConditionActive
                 ? new AlarmChangeEventArgs { Kind = AlarmChangeKind.Acknowledged, Alarm = alarm }
                 : new AlarmChangeEventArgs { Kind = AlarmChangeKind.Cleared, Alarm = alarm };
@@ -180,6 +243,119 @@ public sealed class AlarmEngine : IAlarmEngine
         return count;
     }
 
+    public bool TryShelve(string alarmId, TimeSpan duration, string? reason = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alarmId);
+        if (duration <= TimeSpan.Zero)
+        {
+            return false;
+        }
+
+        AlarmChangeEventArgs change;
+        lock (_gate)
+        {
+            if (!_rulesById.TryGetValue(alarmId, out var rule))
+            {
+                return false;
+            }
+
+            var now = _timeProvider.GetUtcNow();
+            var suppressed = _active.TryGetValue(alarmId, out var active) ? active : null;
+            _shelved[alarmId] = new ShelvedAlarm(rule, now, now.Add(duration), reason, suppressed);
+            if (suppressed is not null)
+            {
+                _active.Remove(alarmId);
+            }
+
+            change = new AlarmChangeEventArgs
+            {
+                Kind = AlarmChangeKind.Shelved,
+                Alarm = suppressed ?? Synthesize(rule, now),
+                Detail = reason
+            };
+        }
+
+        LogChange(change);
+        AlarmChanged?.Invoke(this, change);
+        return true;
+    }
+
+    public bool TryUnshelve(string alarmId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alarmId);
+
+        ShelvedAlarm shelved;
+        lock (_gate)
+        {
+            if (!_shelved.Remove(alarmId, out shelved))
+            {
+                return false;
+            }
+        }
+
+        var change = new AlarmChangeEventArgs
+        {
+            Kind = AlarmChangeKind.Unshelved,
+            Alarm = shelved.SuppressedAlarm ?? Synthesize(shelved.Definition, shelved.ShelvedAtUtc),
+            Detail = "manual unshelve"
+        };
+        LogChange(change);
+        AlarmChanged?.Invoke(this, change);
+
+        // Re-evaluate the rule against the current tag values: a still-true condition
+        // must re-enter the active list immediately, not wait for the next poll.
+        foreach (var snapshot in _tagStore.Snapshot().Where(s =>
+                     string.Equals(s.TagId, shelved.Definition.SourceTagId, StringComparison.OrdinalIgnoreCase)))
+        {
+            Evaluate(snapshot);
+        }
+
+        return true;
+    }
+
+    public bool IsShelved(string alarmId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(alarmId);
+
+        lock (_gate)
+        {
+            return _shelved.TryGetValue(alarmId, out var shelved)
+                && shelved.ExpiresAtUtc > _timeProvider.GetUtcNow();
+        }
+    }
+
+    /// <summary>
+    /// Removes an expired shelve under the lock. Returns the Unshelved change when the shelve
+    /// expired in this call; null while still shelved or never shelved.
+    /// </summary>
+    private AlarmChangeEventArgs? ExpireShelve_NoLock(AlarmDefinition rule, DateTimeOffset now)
+    {
+        if (!_shelved.TryGetValue(rule.AlarmId, out var shelved))
+        {
+            return null;
+        }
+
+        if (shelved.ExpiresAtUtc > now)
+        {
+            return null;
+        }
+
+        _shelved.Remove(rule.AlarmId);
+        return new AlarmChangeEventArgs
+        {
+            Kind = AlarmChangeKind.Unshelved,
+            Alarm = shelved.SuppressedAlarm ?? Synthesize(rule, shelved.ShelvedAtUtc),
+            Detail = "shelve expired"
+        };
+    }
+
+    private static ActiveAlarm Synthesize(AlarmDefinition rule, DateTimeOffset atUtc) => new()
+    {
+        Definition = rule,
+        TriggeredAtUtc = atUtc,
+        ConditionActive = false
+    };
+
     private void OnTagChanged(TagSnapshot snapshot) => Evaluate(snapshot);
 
     private void RaiseChanges(List<AlarmChangeEventArgs> changes)
@@ -216,6 +392,12 @@ public sealed class AlarmEngine : IAlarmEngine
                 break;
             case AlarmChangeKind.Cleared:
                 _logger.LogInformation("Alarm cleared: {AlarmId}", change.Alarm.AlarmId);
+                break;
+            case AlarmChangeKind.Shelved:
+                _logger.LogWarning("Alarm shelved: {AlarmId} ({Detail})", change.Alarm.AlarmId, change.Detail ?? "no reason");
+                break;
+            case AlarmChangeKind.Unshelved:
+                _logger.LogInformation("Alarm unshelved: {AlarmId} ({Detail})", change.Alarm.AlarmId, change.Detail ?? "");
                 break;
         }
     }

@@ -21,12 +21,23 @@ public static class AlarmServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.Configure<AlarmPlatformOptions>(configuration.GetSection(AlarmPlatformOptions.SectionName));
+        services.TryAddSingleton<IAlarmHistoryStore>(sp =>
+        {
+            var history = sp.GetRequiredService<IOptions<AlarmPlatformOptions>>().Value.History;
+            var store = new JsonlAlarmHistoryStore(history);
+            store.LoadRecentHistory();
+            return store;
+        });
         services.TryAddSingleton<IAlarmEngine>(sp =>
         {
+            // Recorder first: it must subscribe before the engine's initial tag sweep,
+            // so startup-triggered alarms land in history too.
+            _ = sp.GetRequiredService<AlarmHistoryRecorder>();
             var options = sp.GetRequiredService<IOptions<AlarmPlatformOptions>>().Value;
             var tagStore = sp.GetRequiredService<Device.Contracts.Tags.ITagStore>();
             return new AlarmEngine(tagStore, options.ToDefinitions(), sp.GetService<ILogger<AlarmEngine>>());
         });
+        services.AddSingleton<AlarmHistoryRecorder>();
         services.TryAddSingleton<IWorkflowInterlock, NoActiveAlarmsInterlock>();
         return services;
     }
