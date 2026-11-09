@@ -75,7 +75,8 @@ It is intentionally free of product station business logic.
 | `IDevicePlatformLifecycle` | `Device.Hosting` | ConnectAll / DisconnectAll |
 | `IOpticalPowerMeter` / `ILaserSource` / `IOpticalSwitch` | `Device.Contracts` | Capability contracts |
 | `CompositeDriverResolver` | `Device.Hosting` | Simulator / Udl / Native routing |
-| `AddDevicePlatform` | `Device.Hosting` | DI bootstrap from `Devices` config |
+| `AddDevicePlatform` | `Device.Hosting` | DI bootstrap from `Devices` config (fail-fast cross-ref validation) |
+| `DevicePlatformValidation` / `AlarmPlatformValidation` | `Device.Hosting` / `Station.Alarms` | Startup config validation: required fields, duplicates, Tag→Device + Alarm→Tag cross refs |
 | `InMemoryUdlServerClient` | `Device.Client` | In-proc bridge to runtime (+ audit) |
 | `StationWorkflowBase` | `Station.Workflow` | Abort / timeout / Fault / Reset / traces / interlocks |
 | `WorkflowStepRunner` | `Station.Workflow` | Per-step timeout + bounded retry + step trace events |

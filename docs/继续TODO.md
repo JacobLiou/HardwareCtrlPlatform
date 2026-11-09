@@ -81,10 +81,10 @@ P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.
 P8  出站适配 + 工程化模板                   ✔ 完成（IUploadGateway 幂等补传 + New-Station/Publish-Station/CI，见 docs/Engineering.md）
 P9  文件日志 + 关键事件落盘（可观测）        ✔ 完成（Station.Observability 滚动文件 + Workflow/Alarm/Session/命令审计接线，见 docs/Observability.md）
 P10 报警历史 + 屏蔽（shelving）+ 频次统计     ✔ 完成（AlarmEvent JSONL 历史 + TryShelve/到期惰性恢复 + Top-N 统计 UI，见 docs/Alarm-System.md）
+P11 配置启动校验（fail-fast）+ 热加载边界     ✔ 完成（Tag→Device / Alarm→Tag 交叉引用聚合校验，Add* 即抛；reloadOnChange 关闭 = 配置冻结）
 ```
 
-路线图 P3–P10 全部落地。下一阶段建议（有真实工位后）：
-- P11 配置启动校验（fail-fast）+ 热加载边界（Devices/Tags/Alarms 交叉引用）
+路线图 P3–P11 全部落地。下一阶段建议（有真实工位后）：
 - P12 Session 历史 Tab（现场回看，不急着换 SQLite）
 - SQLite Session 存储、上传网关真实对接（按 MES 协议实现 IUploadGateway）
 - `dotnet new` 打包模板（当 2+ 真实工位出现后再抽象）

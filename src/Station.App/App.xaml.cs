@@ -22,11 +22,30 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // Fail fast on broken cross references (Tag→Device, Alarm→Tag) before anything wires up.
+        var startupConfig = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: false)
+            .Build();
+        var errors = StartupConfigValidation.Validate(startupConfig);
+        if (errors.Count > 0)
+        {
+            MessageBox.Show(
+                string.Join(Environment.NewLine, errors),
+                "Station configuration invalid — fix appsettings.json and restart",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(-1);
+            return;
+        }
+
         _host = Host.CreateDefaultBuilder()
             .ConfigureAppConfiguration((_, config) =>
             {
                 config.SetBasePath(AppContext.BaseDirectory);
-                config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+                // Frozen at startup: nothing re-reads changed sections, so reloading would only
+                // mislead (validated once above; edit + restart is the supported boundary).
+                config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
             })
             .ConfigureLogging((context, logging) =>
             {

@@ -27,10 +27,20 @@ public static class DevicePlatformServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        ThrowIfInvalid(DevicePlatformValidation.Validate(configuration), "Device platform");
         services.Configure<DevicePlatformOptions>(configuration.GetSection(DevicePlatformOptions.SectionName));
         AddDevicePlatformCore(services);
         services.AddTagDataPlane(configuration);
         return services;
+    }
+
+    internal static void ThrowIfInvalid(IReadOnlyList<string> errors, string sectionName)
+    {
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{sectionName} configuration invalid ({errors.Count} error(s)):\n- " + string.Join("\n- ", errors));
+        }
     }
 
     /// <summary>

@@ -20,6 +20,13 @@ public static class AlarmServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        var errors = AlarmPlatformValidation.Validate(configuration);
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Alarms configuration invalid ({errors.Count} error(s)):\n- " + string.Join("\n- ", errors));
+        }
+
         services.Configure<AlarmPlatformOptions>(configuration.GetSection(AlarmPlatformOptions.SectionName));
         services.TryAddSingleton<IAlarmHistoryStore>(sp =>
         {

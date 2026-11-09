@@ -14,6 +14,7 @@ Personal reusable platform for **quickly scaffolding station HMI / workstation c
 - Alarm system (P7 + P10): config `Alarms` → `AlarmEngine` (threshold / quality rules, latching, ack, shelving) → `NoActiveAlarmsInterlock` rejects Start while blocking alarms are active; every transition persists to JSONL history with query + trigger statistics. See `docs/Alarm-System.md`.
 - Outbound upload (P8): `IUploadGateway` (idempotent by SessionId) + `SessionUploadDispatcher` (bounded retry, pending retransmission). `FileUploadGateway` = MES stand-in. See `docs/Engineering.md`.
 - File logging (P9): `Station.Observability` date-rolled `StationLog` provider (`AddStationFileLogging`, BCL only — no Serilog); Workflow / Alarm / Session / device command audit events land in `logs/station-yyyyMMdd.log`. See `docs/Observability.md`.
+- Config validation (P11): `DevicePlatformValidation` (Devices/Tags + Tag→Device cross ref) and `AlarmPlatformValidation` (Alarms + Alarm→Tag cross ref) fail fast in `Add*` / at App startup (aggregated, every error at once). Config is **frozen at startup** (`reloadOnChange: false`) — edit + restart is the boundary.
 - Device runtime (P3): `IDeviceConnection` lifecycle, `ResourceId ?? DeviceId` serial scheduling, command audit at client dispatch, Simulator `Devices:FaultInjection`. See `docs/Device-Runtime.md`. No Polly for device IO in this layer.
 - Tag data plane (P4): config Tags → `ITagStore` / `ITagWriter` + Hosting poller. See `docs/Tag-Data-Plane.md`.
 
