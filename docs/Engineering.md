@@ -37,6 +37,8 @@
 ## CI（`.github/workflows/ci.yml`）
 
 push / PR 触发：`windows-latest` + .NET 8 → `dotnet build` + `dotnet test`（Release）。
+构建零警告（`Directory.Build.props` 里 `TreatWarningsAsErrors`），NuGet 包按
+`Directory.Packages.props` 哈希缓存，测试收集 XPlat coverage 并上传 artifact。
 
 ## 本地验证（等价于 CI）
 

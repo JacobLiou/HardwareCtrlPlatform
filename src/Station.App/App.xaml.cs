@@ -16,12 +16,37 @@ namespace Station.App;
 
 public partial class App : System.Windows.Application
 {
+    private StationSingleInstanceGuard? _singleInstance;
     private IHost? _host;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        _singleInstance = StationSingleInstanceGuard.TryAcquire();
+        if (_singleInstance is null)
+        {
+            MessageBox.Show(
+                "Another instance of this station is already running. Close it first, then start again.",
+                "Station already running",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            Shutdown(-1);
+            return;
+        }
+
+        try
+        {
+            await StartupAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleFatalStartupError(ex);
+        }
+    }
+
+    private async Task StartupAsync()
+    {
         // Fail fast on broken cross references (Tag→Device, Alarm→Tag) before anything wires up.
         var startupConfig = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
@@ -98,20 +123,63 @@ public partial class App : System.Windows.Application
             .ToDictionary(t => t.TagId, t => t.Value);
     }
 
+    /// <summary>
+    /// Startup failures (e.g. a device refusing to connect) surface as an error dialog + log entry
+    /// instead of an async-void crash taking the process down with no field-visible reason.
+    /// </summary>
+    private void HandleFatalStartupError(Exception ex)
+    {
+        // Log first: the file logger flushes per line, and the modal dialog below blocks anyway.
+        try
+        {
+            _host?.Services.GetService<ILogger<App>>()?.LogCritical(ex, "Station startup failed");
+        }
+        catch
+        {
+            // Never let logging mask the original failure.
+        }
+
+        MessageBox.Show(
+            $"{ex.Message}{Environment.NewLine}{Environment.NewLine}See the 'logs' directory for details.",
+            "Station startup failed",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+        Shutdown(-1);
+    }
+
     protected override async void OnExit(ExitEventArgs e)
     {
         if (_host is not null)
         {
-            var lifecycle = _host.Services.GetService<IDevicePlatformLifecycle>();
-            if (lifecycle is not null)
+            try
             {
-                await lifecycle.DisconnectAllAsync(forceCloseUdlSession: true);
-            }
+                var lifecycle = _host.Services.GetService<IDevicePlatformLifecycle>();
+                if (lifecycle is not null)
+                {
+                    await lifecycle.DisconnectAllAsync(forceCloseUdlSession: true);
+                }
 
-            await _host.StopAsync(TimeSpan.FromSeconds(2));
-            _host.Dispose();
+                await _host.StopAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex)
+            {
+                // Best effort during shutdown — never crash the process on the way out.
+                try
+                {
+                    _host.Services.GetService<ILogger<App>>()?.LogError(ex, "Error during station shutdown");
+                }
+                catch
+                {
+                    // Ignore — exiting anyway.
+                }
+            }
+            finally
+            {
+                _host.Dispose();
+            }
         }
 
+        _singleInstance?.Dispose();
         base.OnExit(e);
     }
 }

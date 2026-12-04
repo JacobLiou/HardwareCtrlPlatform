@@ -4,6 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- UDL2 COM is win32; default hosts/tests under src|tests pin x86 via their Directory.Build.props -->
   </PropertyGroup>
 </Project>

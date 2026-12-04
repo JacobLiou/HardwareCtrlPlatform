@@ -9,6 +9,7 @@ In-process device runtime used by `Station.App` via `Device.Hosting.AddDevicePla
 - UDL COM: Connect ensures the shared `UdlEngineSession` is open; Disconnect marks the logical device Offline and **does not** dispose the process-wide session.
 - Host shutdown: `IDevicePlatformLifecycle.DisconnectAllAsync(forceCloseUdlSession: true)` calls `UdlEngineSession.ForceCloseShared()`.
 - App hooks: `ConnectAllAsync` after host build; `DisconnectAllAsync(..., forceCloseUdlSession: true)` on exit.
+- `ConnectAllAsync` aggregates: every device is attempted (also when one driver throws), then a single exception lists **all** failures — a field operator sees the complete picture, not just the first dead device. Cancellation still propagates immediately.
 
 ## ResourceId
 

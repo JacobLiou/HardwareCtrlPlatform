@@ -24,6 +24,7 @@ public sealed class DevicePlatformLifecycle(
     {
         var definitions = runtime.Registry.ListDefinitions();
         logger?.LogInformation("Connecting {Count} device(s)…", definitions.Count);
+        List<string>? failures = null;
         foreach (var definition in definitions)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -32,19 +33,38 @@ public sealed class DevicePlatformLifecycle(
                 continue;
             }
 
-            var result = await connection.ConnectAsync(cancellationToken).ConfigureAwait(false);
-            if (result.Success)
+            try
             {
-                logger?.LogInformation("Device {DeviceId} connected", definition.DeviceId);
+                var result = await connection.ConnectAsync(cancellationToken).ConfigureAwait(false);
+                if (result.Success)
+                {
+                    logger?.LogInformation("Device {DeviceId} connected", definition.DeviceId);
+                }
+                else
+                {
+                    logger?.LogError(
+                        "Device {DeviceId} connect FAILED: {ErrorCode} {Message}",
+                        definition.DeviceId, result.ErrorCode, result.Message);
+                    (failures ??= []).Add($"'{definition.DeviceId}': {result.ErrorCode} {result.Message}");
+                }
             }
-            else
+            catch (OperationCanceledException)
             {
-                logger?.LogError(
-                    "Device {DeviceId} connect FAILED: {ErrorCode} {Message}",
-                    definition.DeviceId, result.ErrorCode, result.Message);
-                throw new InvalidOperationException(
-                    $"Connect failed for '{definition.DeviceId}': {result.ErrorCode} {result.Message}");
+                throw;
             }
+            catch (Exception ex)
+            {
+                // One crashed driver must not hide the state of the remaining devices.
+                logger?.LogError(ex, "Device {DeviceId} connect THREW", definition.DeviceId);
+                (failures ??= []).Add($"'{definition.DeviceId}': {ex.Message}");
+            }
+        }
+
+        if (failures is { Count: > 0 })
+        {
+            throw new InvalidOperationException(
+                "Device connect failed for " + string.Join("; ", failures) +
+                ". Fix the device(s) and restart the station.");
         }
     }
 

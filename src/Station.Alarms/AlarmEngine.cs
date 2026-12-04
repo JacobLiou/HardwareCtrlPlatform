@@ -287,10 +287,12 @@ public sealed class AlarmEngine : IAlarmEngine
         ShelvedAlarm shelved;
         lock (_gate)
         {
-            if (!_shelved.Remove(alarmId, out shelved))
+            if (!_shelved.Remove(alarmId, out var removed))
             {
                 return false;
             }
+
+            shelved = removed;
         }
 
         var change = new AlarmChangeEventArgs

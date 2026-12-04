@@ -3,6 +3,7 @@ using Device.Contracts.Common;
 using Device.Hosting;
 using Device.Server.Execution;
 using Device.Server.Registry;
+using Device.Server.Scheduling;
 using Device.Simulators;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,6 +37,92 @@ public sealed class DevicePlatformLifecycleTests
 
         await lifecycle.ConnectAllAsync();
         Assert.Equal(DeviceState.Online, device.State);
+    }
+
+    [Fact]
+    public async Task ConnectAll_reports_every_failed_device_not_just_the_first()
+    {
+        var runtime = BuildRuntime(
+            new FakeConnectionDevice("PM-BAD-1", failConnect: true),
+            new FakeConnectionDevice("PM-GOOD"),
+            new FakeConnectionDevice("PM-BAD-2", failConnect: true));
+        var lifecycle = new DevicePlatformLifecycle(runtime);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => lifecycle.ConnectAllAsync());
+
+        Assert.Contains("'PM-BAD-1'", ex.Message);
+        Assert.Contains("'PM-BAD-2'", ex.Message);
+        Assert.True(runtime.Registry.TryGet("PM-GOOD", out var good));
+        Assert.Equal(DeviceState.Online, good!.State);
+    }
+
+    [Fact]
+    public async Task ConnectAll_aggregates_thrown_driver_exceptions_and_continues()
+    {
+        var runtime = BuildRuntime(
+            new FakeConnectionDevice("PM-THROW", throwOnConnect: true),
+            new FakeConnectionDevice("PM-GOOD"));
+        var lifecycle = new DevicePlatformLifecycle(runtime);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => lifecycle.ConnectAllAsync());
+
+        Assert.Contains("PM-THROW", ex.Message);
+        Assert.Contains("COM exploded", ex.Message);
+        Assert.True(runtime.Registry.TryGet("PM-GOOD", out var good));
+        Assert.Equal(DeviceState.Online, good!.State);
+    }
+
+    private static InProcessDeviceRuntime BuildRuntime(params FakeConnectionDevice[] devices)
+    {
+        var registry = new DeviceRegistry();
+        foreach (var device in devices)
+        {
+            registry.Register(
+                new DeviceDefinition(device.Identity.DeviceId, "Fake", DeviceProviderKind.Simulator, "Fake"),
+                device);
+        }
+
+        return new InProcessDeviceRuntime(registry, new DeviceCommandExecutor());
+    }
+
+    private sealed class FakeConnectionDevice(
+        string deviceId,
+        bool failConnect = false,
+        bool throwOnConnect = false) : IDeviceConnection
+    {
+        public DeviceIdentity Identity { get; } = new(deviceId, "Fake");
+
+        public DeviceState State { get; private set; } = DeviceState.Offline;
+
+        public Task<DeviceResult<DeviceHealth>> GetHealthAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(DeviceResult<DeviceHealth>.Ok(
+                new DeviceHealth(State, State == DeviceState.Online, CheckedAt: DateTimeOffset.UtcNow),
+                deviceId));
+
+        public Task<DeviceResult> ConnectAsync(CancellationToken cancellationToken)
+        {
+            if (throwOnConnect)
+            {
+                throw new InvalidOperationException("COM exploded");
+            }
+
+            if (failConnect)
+            {
+                return Task.FromResult(DeviceResult.Fail(DeviceErrorCode.DriverError, "connect refused", deviceId));
+            }
+
+            State = DeviceState.Online;
+            return Task.FromResult(DeviceResult.Ok(deviceId));
+        }
+
+        public Task<DeviceResult> DisconnectAsync(CancellationToken cancellationToken)
+        {
+            State = DeviceState.Offline;
+            return Task.FromResult(DeviceResult.Ok(deviceId));
+        }
+
+        public Task<DeviceResult> ReconnectAsync(CancellationToken cancellationToken) =>
+            ConnectAsync(cancellationToken);
     }
 
     [Fact]
