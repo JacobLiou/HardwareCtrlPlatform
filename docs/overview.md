@@ -86,6 +86,7 @@ It is intentionally free of product station business logic.
 | `TemplateStationWorkflow` | `Station.App` | SelfTest → Sample → Report template flow |
 | `TagsReadyInterlock` | `Station.App` | Sample interlock: ≥1 Good-quality tag |
 | `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
+| `ISessionHistoryStore` | `Station.Session` | Read-only history: pending + uploaded merged, newest first |
 | `IUploadGateway` / `SessionUploadDispatcher` | `Station.Session` | Idempotent outbound upload + bounded retry + retransmission |
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
 | `StationFileLoggerProvider` / `AddStationFileLogging` | `Station.Observability` | Date-rolled file logging (`StationLog` config; BCL only) |
@@ -94,6 +95,7 @@ It is intentionally free of product station business logic.
 | `IAlarmHistoryStore` / `AlarmHistoryRecorder` | `Station.Alarms` | JSONL alarm history (query + trigger statistics) |
 | `NoActiveAlarmsInterlock` | `Station.Alarms` | Start gate: rejects Start while blocking alarms are active |
 | `MainViewModel` | `Station.App` | Start / Abort / Reset + step list / run log / session text |
+| `SessionHistoryViewModel` | `Station.App` | Sessions tab: history list + step / measurement detail |
 | `DeviceDebugViewModel` | `Station.App` | Hsl-style device debug console |
 | `CapabilityProxyFactory` | `Device.Client` | DeviceType → capability proxy |
 

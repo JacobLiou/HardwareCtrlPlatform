@@ -14,8 +14,8 @@ This is not a product station and carries no product-specific process logic.
 ## Quick start
 
 ```powershell
-dotnet build HardwareCtrlPlatform.sln
-dotnet test HardwareCtrlPlatform.sln
+dotnet build HardwareCtrlTool.sln
+dotnet test HardwareCtrlTool.sln
 dotnet run --project src/Station.App/Station.App.csproj -p:PlatformTarget=x86
 ```
 

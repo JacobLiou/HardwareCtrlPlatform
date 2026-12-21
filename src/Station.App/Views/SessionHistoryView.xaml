@@ -1,0 +1,129 @@
+<UserControl x:Class="Station.App.Views.SessionHistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:Station.Shell;assembly=Station.Shell">
+  <Grid Margin="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="2*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+      <Button DockPanel.Dock="Right"
+              Width="100"
+              Content="Refresh"
+              Command="{Binding RefreshCommand}" />
+      <StackPanel Orientation="Horizontal">
+        <TextBlock FontSize="22"
+                   FontWeight="SemiBold"
+                   VerticalAlignment="Center"
+                   Text="Session History" />
+        <TextBlock Margin="16,0,0,0"
+                   Opacity="0.7"
+                   VerticalAlignment="Center"
+                   Text="{Binding SummaryText}" />
+      </StackPanel>
+    </DockPanel>
+
+    <ListBox Grid.Row="1"
+             ItemsSource="{Binding Sessions}"
+             SelectedItem="{Binding SelectedSession}"
+             HorizontalContentAlignment="Stretch">
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <StackPanel Orientation="Horizontal" Margin="0,3">
+            <shell:StatusLight Status="{Binding ResultLight}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+            <TextBlock Width="110"
+                       FontWeight="SemiBold"
+                       Text="{Binding StartedText}" />
+            <TextBlock Width="90" Text="{Binding ResultText}" />
+            <TextBlock Width="70" Text="{Binding DurationText}" />
+            <TextBlock Width="170"
+                       Text="{Binding RecipeText}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding RecipeText}" />
+            <TextBlock Width="90"
+                       Opacity="0.7"
+                       Text="{Binding OperatorText}" />
+            <TextBlock Width="46"
+                       Opacity="0.7"
+                       Text="{Binding StepsText}" />
+            <TextBlock Width="80"
+                       Opacity="0.7"
+                       Text="{Binding StateText}" />
+            <TextBlock Text="{Binding FaultText}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTip="{Binding FaultText}"
+                       Foreground="{StaticResource ShellAlarmErrorBrush}" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+      <TextBlock FontWeight="SemiBold" Text="Detail" />
+      <TextBlock Opacity="0.7" Text="{Binding SelectedSession.DetailText}" />
+    </StackPanel>
+
+    <Grid Grid.Row="3" Margin="0,4,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+
+      <ListBox Grid.Column="0"
+               FontSize="11"
+               ItemsSource="{Binding SelectedSession.Steps}"
+               HorizontalContentAlignment="Stretch">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,1">
+              <TextBlock Width="170"
+                         FontWeight="SemiBold"
+                         Text="{Binding Name}" />
+              <TextBlock Width="64" Text="{Binding StatusText}" />
+              <TextBlock Width="46"
+                         Opacity="0.6"
+                         Text="{Binding AttemptsText}" />
+              <TextBlock Width="60" Text="{Binding DurationText}" />
+              <TextBlock Text="{Binding ErrorText}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding ErrorText}"
+                         Foreground="{StaticResource ShellAlarmErrorBrush}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+
+      <GridSplitter Grid.Column="1"
+                    Width="4"
+                    Margin="4,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Stretch"
+                    Background="{StaticResource ShellBorderBrush}" />
+
+      <ListBox Grid.Column="2"
+               FontSize="11"
+               ItemsSource="{Binding SelectedSession.Measurements}"
+               HorizontalContentAlignment="Stretch">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Orientation="Horizontal" Margin="0,1">
+              <TextBlock Width="220"
+                         FontWeight="SemiBold"
+                         Text="{Binding Key}"
+                         TextTrimming="CharacterEllipsis"
+                         ToolTip="{Binding Key}" />
+              <TextBlock Text="{Binding ValueText}" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Grid>
+  </Grid>
+</UserControl>

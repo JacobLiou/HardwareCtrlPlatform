@@ -43,8 +43,8 @@ push / PR 触发：`windows-latest` + .NET 8 → `dotnet build` + `dotnet test`�
 ## 本地验证（等价于 CI）
 
 ```powershell
-dotnet build HardwareCtrlPlatform.sln
-dotnet test HardwareCtrlPlatform.sln
+dotnet build HardwareCtrlTool.sln
+dotnet test HardwareCtrlTool.sln
 ```
 
 ## 目录约定

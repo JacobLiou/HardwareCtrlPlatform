@@ -18,7 +18,11 @@ public static class SessionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddOptions<SessionOptions>().Bind(configuration.GetSection("Session"));
-        services.TryAddSingleton<ISessionStore, JsonSessionStore>();
+        // One store instance serves both the write path (save / mark-uploaded) and the
+        // read-only history surface (P12 Sessions tab).
+        services.TryAddSingleton<JsonSessionStore>();
+        services.TryAddSingleton<ISessionStore>(sp => sp.GetRequiredService<JsonSessionStore>());
+        services.TryAddSingleton<ISessionHistoryStore>(sp => sp.GetRequiredService<JsonSessionStore>());
         services.AddSingleton<SessionRecorder>();
         return services;
     }

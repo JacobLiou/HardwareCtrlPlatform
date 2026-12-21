@@ -6,7 +6,7 @@
 .DESCRIPTION
     Copies src/Station.App (bin/obj excluded) to src/<Name>.App, renames the namespace /
     assembly to <Name>.App, stamps the station id / display name, adds the project to
-    HardwareCtrlPlatform.sln and builds it once to verify. Project references keep working
+    HardwareCtrlTool.sln and builds it once to verify. Project references keep working
     because the new station lives at the same directory depth as the template.
 
 .EXAMPLE
@@ -30,7 +30,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = $PSScriptRoot
-$solution = Join-Path $repoRoot 'HardwareCtrlPlatform.sln'
+$solution = Join-Path $repoRoot 'HardwareCtrlTool.sln'
 $template = Join-Path $repoRoot $TemplateDir
 $target = Join-Path $repoRoot "src/$($Name).App"
 $projectName = "$($Name).App"

@@ -26,10 +26,10 @@ jobs:
             nuget-${{ runner.os }}-
 
       - name: Build
-        run: dotnet build HardwareCtrlPlatform.sln -c Release --nologo
+        run: dotnet build HardwareCtrlTool.sln -c Release --nologo
 
       - name: Test
-        run: dotnet test HardwareCtrlPlatform.sln -c Release --no-build --nologo --collect:"XPlat Code Coverage"
+        run: dotnet test HardwareCtrlTool.sln -c Release --no-build --nologo --collect:"XPlat Code Coverage"
 
       - name: Upload coverage
         if: always()

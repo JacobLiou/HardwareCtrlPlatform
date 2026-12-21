@@ -62,6 +62,24 @@ IStationWorkflow.RunCompleted ──► SessionRecorder
 }
 ```
 
+## Session 历史（P12，现场回看）
+
+```text
+ISessionHistoryStore（JsonSessionStore 同一实例实现）
+   ├─ ListAsync(query)   → pending/ + uploaded/ 合并 → SessionSummary 列表（最新在前）
+   └─ TryGetAsync(id)    → 完整 SessionRecord（含 Steps / Measurements）
+```
+
+- **只读表面**：不参与落盘/上传流水线；`SessionSummary` 是列表行投影
+  （Result、耗时、Recipe、操作员、步骤数、Pending/Uploaded 状态）。
+- **坏文件免疫**：某个损坏 / 陌生的 JSON 会被跳过，不会打挂历史列表。
+- **App Sessions Tab**（`SessionHistoryViewModel` + `SessionHistoryView`）：
+  上半区历史列表（结果灯 + 摘要），下半区选中行的步骤明细与测量值明细
+  （按需 `TryGetAsync` 加载，不全量进内存）；`SessionSaved` / `SessionUploaded`
+  事件触发自动刷新，另有 Refresh 按钮手动重载。
+- DI：`AddStationSession` 里 `JsonSessionStore` 单例同时前向注册为
+  `ISessionStore` 与 `ISessionHistoryStore`（两个接口拿到同一实例）。
+
 ## 分层
 
 ```text

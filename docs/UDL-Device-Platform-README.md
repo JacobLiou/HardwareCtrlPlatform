@@ -2,11 +2,11 @@
 
 In-process device capability + scheduling stack (Contracts, Server, Client, Simulators, UDL2 COM drivers).
 
-Entry solution: `HardwareCtrlPlatform.sln`.
+Entry solution: `HardwareCtrlTool.sln`.
 
 ```powershell
-dotnet build HardwareCtrlPlatform.sln
-dotnet test HardwareCtrlPlatform.sln --filter "FullyQualifiedName~Device."
+dotnet build HardwareCtrlTool.sln
+dotnet test HardwareCtrlTool.sln --filter "FullyQualifiedName~Device."
 ```
 
 ## Providers

@@ -89,6 +89,7 @@ public partial class App : System.Windows.Application
                 services.AddAlarmPlatform(context.Configuration);
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();
+                services.AddSingleton<SessionHistoryViewModel>();
                 services.AddSingleton<MainShellViewModel>();
                 services.AddSingleton<MainWindow>();
             })

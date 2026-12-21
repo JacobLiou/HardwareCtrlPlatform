@@ -40,8 +40,9 @@ public interface ISessionStore
 /// <summary>
 /// JSON file store: <c>{root}/pending/{sessionId}.json</c> → <c>{root}/uploaded/{sessionId}.json</c>.
 /// Writes are atomic (temp file + move) so a crash never leaves a half-written session.
+/// Also implements the read-only <see cref="ISessionHistoryStore"/> surface (pending + uploaded merged).
 /// </summary>
-public sealed class JsonSessionStore(IOptions<SessionOptions> options) : ISessionStore
+public sealed class JsonSessionStore(IOptions<SessionOptions> options) : ISessionStore, ISessionHistoryStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -118,4 +119,86 @@ public sealed class JsonSessionStore(IOptions<SessionOptions> options) : ISessio
 
         return await File.ReadAllTextAsync(source, cancellationToken).ConfigureAwait(false);
     }
+
+    public Task<IReadOnlyList<SessionSummary>> ListAsync(SessionHistoryQuery query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!Directory.Exists(_root))
+        {
+            return Task.FromResult<IReadOnlyList<SessionSummary>>(Array.Empty<SessionSummary>());
+        }
+
+        var summaries = new List<SessionSummary>();
+        CollectSummaries(PendingDirectory, SessionFileState.Pending, summaries);
+        CollectSummaries(UploadedDirectory, SessionFileState.Uploaded, summaries);
+
+        var ordered = summaries
+            .OrderByDescending(summary => summary.StartedAtUtc)
+            .Take(Math.Max(0, query.MaxCount))
+            .ToList();
+        return Task.FromResult<IReadOnlyList<SessionSummary>>(ordered);
+    }
+
+    public Task<SessionRecord?> TryGetAsync(Guid sessionId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Uploaded first: after a move the pending file no longer exists, so both probes are cheap.
+        var record = TryReadRecord(Path.Combine(UploadedDirectory, $"{sessionId}.json"))
+            ?? TryReadRecord(Path.Combine(PendingDirectory, $"{sessionId}.json"));
+        return Task.FromResult(record);
+    }
+
+    private void CollectSummaries(string directory, SessionFileState state, List<SessionSummary> summaries)
+    {
+        if (!Directory.Exists(directory))
+        {
+            return;
+        }
+
+        foreach (var path in Directory.EnumerateFiles(directory, "*.json"))
+        {
+            // One corrupt / foreign file must not blank the whole history tab — skip it.
+            var record = TryReadRecord(path);
+            if (record is not null)
+            {
+                summaries.Add(ToSummary(record, state, path));
+            }
+        }
+    }
+
+    private static SessionRecord? TryReadRecord(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            using var stream = File.OpenRead(path);
+            return JsonSerializer.Deserialize<SessionRecord>(stream, JsonOptions);
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static SessionSummary ToSummary(SessionRecord record, SessionFileState state, string path) =>
+        new(
+            record.SessionId,
+            record.StationId,
+            record.OperatorId,
+            record.RecipeName,
+            record.RecipeVersion,
+            record.StartedAtUtc,
+            record.CompletedAtUtc,
+            record.Result,
+            record.FaultReason,
+            record.Steps.Count,
+            state,
+            path);
 }

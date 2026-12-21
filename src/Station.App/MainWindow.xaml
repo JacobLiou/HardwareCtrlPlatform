@@ -13,5 +13,8 @@
     <TabItem Header="Devices">
       <views:DeviceDebugView DataContext="{Binding Devices}" />
     </TabItem>
+    <TabItem Header="Sessions">
+      <views:SessionHistoryView DataContext="{Binding SessionHistory}" />
+    </TabItem>
   </TabControl>
 </Window>
