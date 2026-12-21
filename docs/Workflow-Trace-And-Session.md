@@ -62,6 +62,24 @@ IStationWorkflow.RunCompleted ──► SessionRecorder
 }
 ```
 
+## Session 存储：Json | Sqlite（P13）
+
+`Session:Store` 选择存储提供者（`AddStationSession` 中 fail-fast，未知值抛异常）：
+
+| | `Json`（默认备选） | `Sqlite`（真实工位推荐，模板默认） |
+|--|--|--|
+| 形态 | `pending/*.json` → `uploaded/*.json` | 单文件 `sessions.db`（`Session:DatabasePath`，相对路径按程序目录解析） |
+| Uploaded 语义 | 文件移动 | `UploadedAtUtc` 列（NULL = pending） |
+| 历史查询 | 逐文件反序列化 | SQL（`ORDER BY StartedAtUtc DESC LIMIT n`） |
+| 时间存储 | 原样（含本地偏移） | UTC round-trip（"O"），保证 SQL 排序跨时区正确 |
+
+- 两个实现都实现同一对接口 `ISessionStore` + `ISessionHistoryStore`（DI 中同一实例），
+  上层（Recorder / 上传调度器 / Sessions Tab）完全无感。
+- `Session:ImportPendingJsonFrom`：从旧 Json 目录一次性导入 pending 记录（幂等——
+  已存在的 SessionId 跳过；只读不删；启动时执行，失败只记日志不阻塞启动）。
+- 切换边界：换 Provider 后旧数据不自动迁移（除非配置上面的导入项）；旧 `uploaded/`
+  文件保持原样不受影响。
+
 ## Session 历史（P12，现场回看）
 
 ```text

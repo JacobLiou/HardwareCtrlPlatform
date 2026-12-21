@@ -83,10 +83,12 @@ P9  文件日志 + 关键事件落盘（可观测）        ✔ 完成（Station
 P10 报警历史 + 屏蔽（shelving）+ 频次统计     ✔ 完成（AlarmEvent JSONL 历史 + TryShelve/到期惰性恢复 + Top-N 统计 UI，见 docs/Alarm-System.md）
 P11 配置启动校验（fail-fast）+ 热加载边界     ✔ 完成（Tag→Device / Alarm→Tag 交叉引用聚合校验，Add* 即抛；reloadOnChange 关闭 = 配置冻结）
 P12 Session 历史 Tab（现场回看）             ✔ 完成（ISessionHistoryStore：pending + uploaded 合并、最新在前；App Sessions Tab 展示步骤/测量明细，保存/上传后自动刷新）
+P13 SQLite Session 存储                     ✔ 完成（Session:Store = Json | Sqlite，模板默认 sessions.db；ImportPendingJsonFrom 一次性幂等导入旧 pending JSON）
+P14 HTTP 上传网关（MES 真实传输形态）         ✔ 完成（Upload:Gateway = File | Http；通用可配置 REST 网关：URL/Header/成功码/幂等头；真实契约到位后实现专用 IUploadGateway）
 ```
 
-路线图 P3–P12 全部落地。下一阶段建议（有真实工位后）：
-- SQLite Session 存储、上传网关真实对接（按 MES 协议实现 IUploadGateway）
+路线图 P3–P14 全部落地。下一阶段建议（有真实工位后）：
+- 按 MES 接口文档实现专用 `IUploadGateway`（字段映射以文档为准，不发明契约）
 - `dotnet new` 打包模板（当 2+ 真实工位出现后再抽象）
 
 刻意往后放： LabVIEW 级随意搭 UI、通用运动/视觉、一次对接所有 MES。

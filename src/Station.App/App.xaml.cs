@@ -100,6 +100,11 @@ public partial class App : System.Windows.Application
 
         WireSessionMeasurements(_host.Services);
 
+        // Hosted services (tag poller, alarm history recorder, session upload dispatcher,
+        // legacy session import) only run once the host is started — without this the
+        // automatic upload passes never fire and only the manual trigger works.
+        await _host.StartAsync();
+
         _host.Services.GetRequiredService<ILogger<App>>().LogInformation(
             "Station {DisplayName} v{Version} started — devices: {DeviceCount}",
             _host.Services.GetRequiredService<IConfiguration>()["Station:DisplayName"],

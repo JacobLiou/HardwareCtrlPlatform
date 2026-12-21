@@ -63,15 +63,36 @@ logs/                 滚动文件日志（station-yyyyMMdd.log，见 docs/Obser
 见 `docs/Workflow-Trace-And-Session.md` 的 Session 章节与本文补充：
 
 ```text
-SessionRecorder → pending/{id}.json ──► SessionUploadDispatcher（后台，每 IntervalSeconds 一轮）
-                                          ├─ IUploadGateway.UploadAsync（幂等，按 SessionId upsert）
-                                          │    有界重试（MaxAttemptsPerSession，超时 TimeoutSeconds）
-                                          ├─ 成功 → TryMarkUploadedAsync → uploaded/
-                                          └─ 失败 → 留在 pending，下一轮补传（补传）
+SessionRecorder → SessionStore（Json 文件 / SQLite）──► SessionUploadDispatcher（后台，每 IntervalSeconds 一轮）
+                                                          ├─ IUploadGateway.UploadAsync（幂等，按 SessionId upsert）
+                                                          │    有界重试（MaxAttemptsPerSession，超时 TimeoutSeconds）
+                                                          ├─ 成功 → TryMarkUploadedAsync（uploaded/ 目录或 UploadedAtUtc 列）
+                                                          └─ 失败 → 留在 pending，下一轮补传（补传）
 ```
 
-- `IUploadGateway` 是唯一出站集成点；内置 `FileUploadGateway`（文件落地，MES/TAS 的替身）。
-  对接真实 MES 时实现该接口并替换注册，**不要在平台层发明 MES 字段**。
+- `IUploadGateway` 是唯一出站集成点；`Upload:Gateway` 选择实现（未知值 / Http 缺 Url 在
+  `AddSessionUpload` 即抛）：
+  - **`File`**（默认）—— `FileUploadGateway`：文件落地，MES/TAS 的替身；
+  - **`Http`**（P14）—— `HttpUploadGateway`：通用可配置 REST 网关（真实传输形态），
+    报文为 **Session JSON 原样**，平台层**不发明 MES 字段**——真实接口文档到位后，
+    按文档实现专用 `IUploadGateway`（字段映射以文档为准）或在中转端映射。
+- `Http` 网关配置示例（`appsettings.json`）：
+
+```json
+"Upload": {
+  "Gateway": "Http",
+  "Http": {
+    "Url": "http://mes.example.com/api/station-sessions",
+    "Method": "POST",
+    "Headers": { "Authorization": "Bearer <token>" },
+    "SuccessStatusCodes": [200, 201, 202, 204],
+    "TimeoutSeconds": 30,
+    "IdempotencyHeaderName": "X-Session-Id"
+  }
+}
+```
+
+  `IdempotencyHeaderName` 把 SessionId 以请求头发给对端，便于网关侧去重（幂等契约见下）。
 - 幂等契约：网关必须按 `SessionId` 去重/upsert——上传成功但未来得及 `MarkUploaded` 就崩溃时，
   下一轮会重发同一份 JSON，远端不得产生重复记录。
 - 何时才值得 Polly：真实网关有明确的瞬态错误分类之后；当前 BCL 循环 + 有界重试 + 轮询补传已够。

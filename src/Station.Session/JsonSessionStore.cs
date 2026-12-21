@@ -6,6 +6,22 @@ namespace Station.Session;
 /// <summary>Session persistence options (bound from the <c>Session</c> config section).</summary>
 public sealed class SessionOptions
 {
+    /// <summary>
+    /// Storage provider: <c>Json</c> (default, human-inspectable files) or <c>Sqlite</c>
+    /// (single <c>sessions.db</c>, recommended for real stations). Unknown values fail fast
+    /// in <c>AddStationSession</c>.
+    /// </summary>
+    public string? Store { get; set; }
+
+    /// <summary>SQLite database file (Sqlite store only). Default <c>{AppContext.BaseDirectory}/sessions.db</c>; relative paths resolve against it.</summary>
+    public string? DatabasePath { get; set; }
+
+    /// <summary>
+    /// Optional legacy pending-JSON directory (Json store layout) imported once into the SQLite
+    /// store at startup (Sqlite only). Idempotent; files are only read, never moved or deleted.
+    /// </summary>
+    public string? ImportPendingJsonFrom { get; set; }
+
     public string StationId { get; set; } = "STATION";
 
     public string? OperatorId { get; set; }

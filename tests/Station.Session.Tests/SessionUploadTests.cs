@@ -95,6 +95,8 @@ public sealed class SessionUploadTests : IDisposable
         var recordA = NewRecord();
         var recordB = NewRecord();
         await store.SaveAsync(recordA);
+        // Creation-time ordering has coarse NTFS resolution — separate the two pending files.
+        await Task.Delay(20);
         await store.SaveAsync(recordB);
 
         var gateway = new FlakyGateway();

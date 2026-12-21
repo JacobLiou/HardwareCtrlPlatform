@@ -85,9 +85,11 @@ It is intentionally free of product station business logic.
 | `IStationWorkflow` | `Station.Workflow` | Station use-case surface |
 | `TemplateStationWorkflow` | `Station.App` | SelfTest → Sample → Report template flow |
 | `TagsReadyInterlock` | `Station.App` | Sample interlock: ≥1 Good-quality tag |
-| `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending JSON |
+| `SessionRecorder` / `ISessionStore` | `Station.Session` | Run → session record → pending (Json files or SQLite) |
+| `SqliteSessionStore` | `Station.Session` | SQLite `sessions.db` store (P13): `Session:Store` = Json \| Sqlite, optional legacy JSON import |
 | `ISessionHistoryStore` | `Station.Session` | Read-only history: pending + uploaded merged, newest first |
 | `IUploadGateway` / `SessionUploadDispatcher` | `Station.Session` | Idempotent outbound upload + bounded retry + retransmission |
+| `HttpUploadGateway` | `Station.Session` | Generic configurable REST gateway (P14): `Upload:Gateway` = File \| Http |
 | `StatusLight` / `AlarmBanner` / `TrendChart` | `Station.Shell` | Themed status light / alarm banner / trend chart (BCL only) |
 | `StationFileLoggerProvider` / `AddStationFileLogging` | `Station.Observability` | Date-rolled file logging (`StationLog` config; BCL only) |
 | `LoggingDeviceCommandAuditor` | `Device.Server` | Mirrors every device command audit entry into structured logging |
