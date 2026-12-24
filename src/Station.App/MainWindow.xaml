@@ -13,6 +13,9 @@
     <TabItem Header="Devices">
       <views:DeviceDebugView DataContext="{Binding Devices}" />
     </TabItem>
+    <TabItem Header="Plugin Debug">
+      <views:PluginDebugView DataContext="{Binding PluginDebug}" />
+    </TabItem>
     <TabItem Header="Sessions">
       <views:SessionHistoryView DataContext="{Binding SessionHistory}" />
     </TabItem>

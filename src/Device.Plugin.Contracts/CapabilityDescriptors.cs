@@ -55,6 +55,11 @@ public sealed record ActionDescriptor(
     string? Description = null,
     UiHints? Ui = null);
 
+public sealed record PropertyActionBinding(
+    string ActionId,
+    JsonElement? FixedArguments = null,
+    string? ValuePath = null);
+
 public sealed record PropertyDescriptor(
     string Id,
     string DisplayName,
@@ -63,7 +68,9 @@ public sealed record PropertyDescriptor(
     bool Subscribable = false,
     int? RecommendedPollMs = null,
     string? Description = null,
-    UiHints? Ui = null);
+    UiHints? Ui = null,
+    PropertyActionBinding? Read = null,
+    PropertyActionBinding? Write = null);
 
 public sealed record EventDescriptor(
     string Id,

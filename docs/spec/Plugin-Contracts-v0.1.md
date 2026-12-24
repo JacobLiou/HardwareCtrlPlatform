@@ -74,6 +74,9 @@ Property 使用 `value` ValueSchema，并声明：
 - `access`：`read | write | readWrite`
 - `subscribable`
 - 可选 `recommendedPollMs`
+- 可选 `read` / `write` PropertyActionBinding
+
+PropertyActionBinding 包含 `actionId`、可选 `fixedArguments` 和 `valuePath`。Read Binding 从 Action 输出按 ValuePath 提取值；Write Binding 将属性值合并到 Action 输入。固定参数和 ValuePath 都会在 Contract Registry 中校验。
 
 ### Event
 

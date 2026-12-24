@@ -60,6 +60,21 @@ public sealed record InvokeRequest(
 
 public sealed record CancelInvocationRequest(string RequestId);
 
+public sealed record PropertyReadRequest(
+    string RequestId,
+    string DeviceInstanceId,
+    string PropertyId,
+    InvocationContext Context,
+    DateTimeOffset? DeadlineUtc = null);
+
+public sealed record PropertyWriteRequest(
+    string RequestId,
+    string DeviceInstanceId,
+    string PropertyId,
+    JsonElement Value,
+    InvocationContext Context,
+    DateTimeOffset? DeadlineUtc = null);
+
 public sealed record InvocationError(
     InvocationErrorCode Code,
     string Message,

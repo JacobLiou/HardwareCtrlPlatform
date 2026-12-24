@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Station.Alarms;
+using Station.App.Plugin;
 using Station.App.ViewModels;
 using Station.App.Workflow;
 using Station.Observability;
@@ -87,6 +88,8 @@ public partial class App : System.Windows.Application
                 services.AddStationSession(context.Configuration);
                 services.AddSessionUpload(context.Configuration);
                 services.AddAlarmPlatform(context.Configuration);
+                services.AddSingleton<PluginRuntimeHost>();
+                services.AddSingleton<PluginDebugViewModel>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();
                 services.AddSingleton<SessionHistoryViewModel>();
@@ -104,6 +107,7 @@ public partial class App : System.Windows.Application
         // legacy session import) only run once the host is started — without this the
         // automatic upload passes never fire and only the manual trigger works.
         await _host.StartAsync();
+        await _host.Services.GetRequiredService<PluginRuntimeHost>().StartAsync();
 
         _host.Services.GetRequiredService<ILogger<App>>().LogInformation(
             "Station {DisplayName} v{Version} started — devices: {DeviceCount}",
@@ -159,6 +163,7 @@ public partial class App : System.Windows.Application
         {
             try
             {
+                await _host.Services.GetRequiredService<PluginRuntimeHost>().StopAsync();
                 var lifecycle = _host.Services.GetService<IDevicePlatformLifecycle>();
                 if (lifecycle is not null)
                 {

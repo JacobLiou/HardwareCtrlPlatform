@@ -5,6 +5,8 @@ namespace Device.Plugin.Runtime;
 
 public sealed class GenericInvoker
 {
+    private static readonly JsonElement EmptyObject = JsonDocument.Parse("{}").RootElement.Clone();
+
     private readonly DeviceInstanceRegistry _instances;
     private readonly ResourceScheduler _scheduler;
     private readonly IControlOperationAuditor _auditor;
@@ -127,9 +129,18 @@ public sealed class GenericInvoker
             {
                 try
                 {
-                    result = await endpointTask.WaitAsync(
-                        TimeSpan.FromMilliseconds(20),
+                    var confirmed = await endpointTask.WaitAsync(
+                        TimeSpan.FromMilliseconds(100),
                         CancellationToken.None).ConfigureAwait(false);
+                    result = confirmed.Status == InvocationStatus.Cancelled
+                        ? confirmed
+                        : InvocationResult.Indeterminate(
+                            request.RequestId,
+                            new InvocationError(
+                                InvocationErrorCode.Cancelled,
+                                "Cancellation was requested after dispatch; device completion is unknown."),
+                            startedAtUtc,
+                            DateTimeOffset.UtcNow);
                 }
                 catch
                 {
@@ -183,6 +194,144 @@ public sealed class GenericInvoker
                     InvocationErrorCode.Cancelled,
                     "The invocation was cancelled before dispatch.")));
         }
+    }
+
+    public async Task<InvocationResult> ReadPropertyAsync(
+        PropertyReadRequest request,
+        IDriverEndpoint endpoint,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(endpoint);
+        var instance = _instances.GetRequired(request.DeviceInstanceId);
+        var property = instance.Package.Contract.GetProperty(request.PropertyId);
+        var binding = property.Read;
+        var actionRequest = new InvokeRequest(
+            string.IsNullOrWhiteSpace(request.RequestId) ? Guid.NewGuid().ToString("N") : request.RequestId,
+            request.DeviceInstanceId,
+            binding?.ActionId ?? property.Id,
+            binding?.FixedArguments ?? EmptyObject,
+            request.Context,
+            request.DeadlineUtc);
+        if (binding is null)
+        {
+            return Complete(actionRequest, instance, Failure(
+                actionRequest.RequestId,
+                InvocationErrorCode.NotSupported,
+                $"Property '{property.Id}' does not declare a read binding.",
+                DateTimeOffset.UtcNow));
+        }
+
+        var result = await InvokeAsync(actionRequest, endpoint, cancellationToken);
+        if (result.Status != InvocationStatus.Succeeded || binding.ValuePath is null)
+        {
+            return result;
+        }
+
+        if (!TryGetValuePath(result.Output, binding.ValuePath, out var value))
+        {
+            return Complete(actionRequest, instance, Failure(
+                actionRequest.RequestId,
+                InvocationErrorCode.InvalidOutput,
+                $"Property output path '{binding.ValuePath}' was not present in action result.",
+                DateTimeOffset.UtcNow));
+        }
+
+        return result with { Output = value };
+    }
+
+    public async Task<InvocationResult> WritePropertyAsync(
+        PropertyWriteRequest request,
+        IDriverEndpoint endpoint,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(endpoint);
+        var instance = _instances.GetRequired(request.DeviceInstanceId);
+        var property = instance.Package.Contract.GetProperty(request.PropertyId);
+        var binding = property.Write;
+        var actionRequest = new InvokeRequest(
+            string.IsNullOrWhiteSpace(request.RequestId) ? Guid.NewGuid().ToString("N") : request.RequestId,
+            request.DeviceInstanceId,
+            binding?.ActionId ?? property.Id,
+            EmptyObject,
+            request.Context,
+            request.DeadlineUtc);
+        if (binding is null)
+        {
+            return Complete(actionRequest, instance, Failure(
+                actionRequest.RequestId,
+                InvocationErrorCode.NotSupported,
+                $"Property '{property.Id}' does not declare a write binding.",
+                DateTimeOffset.UtcNow));
+        }
+
+        var valueErrors = ValueSchemaValidator.ValidateValue(request.Value, property.Value, "property.value");
+        if (valueErrors.Count > 0)
+        {
+            return Complete(actionRequest, instance, Failure(
+                actionRequest.RequestId,
+                InvocationErrorCode.InvalidArgument,
+                string.Join("; ", valueErrors),
+                DateTimeOffset.UtcNow));
+        }
+
+        var action = instance.Package.Contract.GetAction(binding.ActionId);
+        var valuePath = binding.ValuePath ?? InferSingleInputPath(action);
+        if (valuePath is null)
+        {
+            return Complete(actionRequest, instance, Failure(
+                actionRequest.RequestId,
+                InvocationErrorCode.InvalidArgument,
+                $"Property '{property.Id}' requires an explicit write ValuePath.",
+                DateTimeOffset.UtcNow));
+        }
+
+        actionRequest = actionRequest with
+        {
+            Arguments = MergeWriteArguments(binding.FixedArguments, valuePath, request.Value)
+        };
+        return await InvokeAsync(actionRequest, endpoint, cancellationToken);
+    }
+
+    private static string? InferSingleInputPath(ActionDescriptor action) =>
+        action.Input.Properties is { Count: 1 } properties
+            ? properties.Keys.First()
+            : null;
+
+    private static JsonElement MergeWriteArguments(
+        JsonElement? fixedArguments,
+        string valuePath,
+        JsonElement value)
+    {
+        var arguments = new Dictionary<string, JsonElement?>(StringComparer.Ordinal);
+        if (fixedArguments is { ValueKind: JsonValueKind.Object } fixedObject)
+        {
+            foreach (var property in fixedObject.EnumerateObject())
+            {
+                arguments[property.Name] = property.Value;
+            }
+        }
+
+        arguments[valuePath] = value;
+        return JsonSerializer.SerializeToElement(arguments, PluginJson.Options);
+    }
+
+    private static bool TryGetValuePath(JsonElement? output, string path, out JsonElement? value)
+    {
+        value = output;
+        foreach (var segment in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (value is null || value.Value.ValueKind != JsonValueKind.Object ||
+                !value.Value.TryGetProperty(segment, out var next))
+            {
+                return false;
+            }
+
+            value = next;
+        }
+
+        return true;
     }
 
     private InvocationResult Complete(

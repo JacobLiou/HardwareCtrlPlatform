@@ -107,7 +107,36 @@
       },
       "access": "read",
       "subscribable": false,
-      "recommendedPollMs": 500
+      "recommendedPollMs": 500,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        }
+      }
+    },
+    {
+      "id": "wavelength.setting",
+      "displayName": "Wavelength setting",
+      "value": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true,
+        "unit": "nm"
+      },
+      "access": "readWrite",
+      "subscribable": false,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        },
+        "valuePath": "wavelengthNm"
+      },
+      "write": {
+        "actionId": "wavelength.set",
+        "valuePath": "wavelengthNm"
+      }
     }
   ],
   "events": [

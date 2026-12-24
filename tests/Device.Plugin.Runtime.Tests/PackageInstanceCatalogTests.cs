@@ -40,6 +40,35 @@ public sealed class PackageInstanceCatalogTests
     }
 
     [Fact]
+    public void PackageCatalog_IgnoresManifestCopiesUnderBuildOutputDirectories()
+    {
+        using var temp = new TempDirectory();
+        var source = LoadPowerMeter();
+        WritePackage(temp.Path, source.Manifest, source.Capabilities);
+        WritePackage(Path.Combine(temp.Path, "bin", "Debug"), source.Manifest, source.Capabilities);
+        WritePackage(Path.Combine(temp.Path, "obj", "Debug"), source.Manifest, source.Capabilities);
+        var catalog = new DriverPackageCatalog();
+
+        catalog.Scan(temp.Path);
+
+        Assert.Equal(1, catalog.Count);
+    }
+
+    [Fact]
+    public void PackageCatalog_PackageRootUnderBuildOutput_IsNotExcluded()
+    {
+        using var temp = new TempDirectory();
+        var source = LoadPowerMeter();
+        var packageRoot = Path.Combine(temp.Path, "bin", "Debug", "package");
+        WritePackage(packageRoot, source.Manifest, source.Capabilities);
+        var catalog = new DriverPackageCatalog();
+
+        catalog.Scan(packageRoot);
+
+        Assert.Equal(1, catalog.Count);
+    }
+
+    [Fact]
     public void PackageCatalog_InvalidManifestAfterValidPackage_DoesNotPartiallyCommit()
     {
         using var temp = new TempDirectory();

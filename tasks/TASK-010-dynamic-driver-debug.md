@@ -1,6 +1,6 @@
 # TASK-010：描述驱动的单驱动调试台
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase B
 - 依赖：TASK-009
 - 权威上下文：[PM 产品规划](../docs/prd/PM产品规划.md)、[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,23 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Station.App.Tests/Station.App.Tests.csproj --nologo
+    PASS — 29 tests，含 3 个真实外部驱动动态 ViewModel 集成测试
+[x] dotnet test tests/Device.Plugin.Runtime.Tests/Device.Plugin.Runtime.Tests.csproj --nologo
+    PASS — 47 runtime tests，含 Property Binding/读写与取消语义
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 209 local links in 76 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 274 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+[x] 实际启动 WPF App
+    PASS — XAML/DI 成功，Simulator.PowerMeter.Driver 进程可查询，随后停止
+```
+
+产物：`PluginRuntimeHost`、`PluginDebugViewModel`、`PluginDebugView`、Property Action Binding、动态参数表单和 `Dynamic-Driver-Debug-v0.1.md`。App 新增可见 `Plugin Debug` Tab，支持 Action 执行、Property 读写、Event 监视和 Host/Heartbeat 展示，无设备专属固定面板。

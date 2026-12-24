@@ -45,14 +45,14 @@ public sealed class DriverHostIntegrationTests
     public async Task ProcessCrashDuringInvocation_ReturnsIndeterminateWithoutCrashingCaller()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var supervisor = new DriverHostSupervisor(CreateStartInfo(delayMs: 250));
+        var supervisor = new DriverHostSupervisor(CreateStartInfo(delayMs: 500));
         await using var _ = supervisor;
         var endpoint = await supervisor.StartAsync(timeout.Token);
         var instance = CreateInstance();
         Assert.True((await endpoint.ConnectAsync(instance, timeout.Token)).Success);
 
         var pending = endpoint.InvokeAsync(CreateRequest(), instance, timeout.Token);
-        await Task.Delay(50, timeout.Token);
+        await Task.Delay(100, timeout.Token);
         supervisor.Kill();
         var result = await pending.WaitAsync(timeout.Token);
 

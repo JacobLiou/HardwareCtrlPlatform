@@ -292,6 +292,29 @@
         },
         "ui": {
           "$ref": "#/$defs/uiHints"
+        },
+        "read": {
+          "$ref": "#/$defs/propertyActionBinding"
+        },
+        "write": {
+          "$ref": "#/$defs/propertyActionBinding"
+        }
+      }
+    },
+    "propertyActionBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionId"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fixedArguments": true,
+        "valuePath": {
+          "type": "string"
         }
       }
     },

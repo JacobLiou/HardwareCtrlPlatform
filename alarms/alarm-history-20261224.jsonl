@@ -1,0 +1,2 @@
+{"EventId":"124dc2b7-bc20-4bce-88d5-27192645060e","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":0,"TimestampUtc":"2026-12-24T05:47:11.1558559+00:00","Detail":"quality=Unknown"}
+{"EventId":"7e60fffb-3e36-47c2-8203-5805208c678f","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":2,"TimestampUtc":"2026-12-24T05:47:11.4439404+00:00","Detail":"quality=Unknown"}

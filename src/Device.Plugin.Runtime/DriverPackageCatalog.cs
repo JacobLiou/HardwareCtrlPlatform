@@ -41,6 +41,7 @@ public sealed class DriverPackageCatalog
         var registry = new ContractRegistry();
         var errors = new List<string>();
         var manifestPaths = Directory.EnumerateFiles(rootDirectory, "*.manifest.json", SearchOption.AllDirectories)
+            .Where(path => !IsBuildOutputPath(Path.GetRelativePath(rootDirectory, path)))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
@@ -113,6 +114,10 @@ public sealed class DriverPackageCatalog
             manifestPath,
             Convert.ToHexString(hash).ToLowerInvariant());
     }
+
+    private static bool IsBuildOutputPath(string path) =>
+        path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Any(segment => segment is "bin" or "obj" or ".git" or ".vs");
 
     private static string KeyFor(string driverId, string driverVersion, string contractVersion) =>
         $"{driverId.Trim().ToLowerInvariant()}|{driverVersion.Trim()}|{contractVersion.Trim()}";

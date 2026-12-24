@@ -61,7 +61,7 @@ public static class DriverContractValidator
 
         ValidateConnection(capabilities.Connection, errors);
         ValidateActions(capabilities.Actions, errors);
-        ValidateProperties(capabilities.Properties, errors);
+        ValidateProperties(capabilities.Properties, capabilities.Actions, errors);
         ValidateEvents(capabilities.Events, errors);
         return errors.Distinct(StringComparer.Ordinal).ToArray();
     }
@@ -152,7 +152,10 @@ public static class DriverContractValidator
         }
     }
 
-    private static void ValidateProperties(IReadOnlyList<PropertyDescriptor>? properties, List<string> errors)
+    private static void ValidateProperties(
+        IReadOnlyList<PropertyDescriptor>? properties,
+        IReadOnlyList<ActionDescriptor> actions,
+        List<string> errors)
     {
         if (properties is null)
         {
@@ -188,6 +191,52 @@ public static class DriverContractValidator
             }
 
             errors.AddRange(ValueSchemaValidator.ValidateSchema(property.Value, $"{path}.value"));
+            ValidatePropertyBinding(property.Read, true, actions, $"{path}.read", errors);
+            ValidatePropertyBinding(property.Write, false, actions, $"{path}.write", errors);
+            if (property.Access == PropertyAccess.Read && property.Write is not null)
+            {
+                errors.Add($"{path}.write: read-only property cannot declare a write binding.");
+            }
+        }
+    }
+
+    private static void ValidatePropertyBinding(
+        PropertyActionBinding? binding,
+        bool isRead,
+        IReadOnlyList<ActionDescriptor> actions,
+        string path,
+        List<string> errors)
+    {
+        if (binding is null)
+        {
+            return;
+        }
+
+        var action = actions.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, binding.ActionId, StringComparison.OrdinalIgnoreCase));
+        if (action is null)
+        {
+            errors.Add($"{path}.actionId: action '{binding.ActionId}' is not declared.");
+            return;
+        }
+
+        if (binding.FixedArguments is not null)
+        {
+            errors.AddRange(ValueSchemaValidator.ValidateValue(
+                binding.FixedArguments,
+                action.Input,
+                $"{path}.fixedArguments"));
+        }
+
+        if (binding.ValuePath is not null)
+        {
+            var schema = isRead ? action.Output : action.Input;
+            var rootName = binding.ValuePath.Split('.', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            if (schema.Type != SchemaType.Object || schema.Properties is null ||
+                !schema.Properties.ContainsKey(rootName ?? string.Empty))
+            {
+                errors.Add($"{path}.valuePath: '{binding.ValuePath}' is not declared in the action schema.");
+            }
         }
     }
 

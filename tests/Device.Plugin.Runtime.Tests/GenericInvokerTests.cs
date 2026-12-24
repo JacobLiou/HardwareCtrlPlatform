@@ -151,6 +151,83 @@ public sealed class GenericInvokerTests
     }
 
     [Fact]
+    public async Task ReadProperty_ReturnsWholeObject()
+    {
+        var fixture = new InvokerFixture();
+        var endpoint = new FakeDriverEndpoint();
+
+        var result = await fixture.Invoker.ReadPropertyAsync(
+            new PropertyReadRequest(
+                "REQ-PROP-READ",
+                "PM-01",
+                "power.reading",
+                new InvocationContext(InvocationCallerKind.Debug)),
+            endpoint);
+
+        Assert.Equal(InvocationStatus.Succeeded, result.Status);
+        Assert.Equal(-10, result.Output!.Value.GetProperty("value").GetDouble());
+        Assert.Equal("power.read", endpoint.LastRequest!.ActionId);
+    }
+
+    [Fact]
+    public async Task ReadWavelengthProperty_ExtractsBoundValuePath()
+    {
+        var fixture = new InvokerFixture();
+        var endpoint = new FakeDriverEndpoint();
+
+        var result = await fixture.Invoker.ReadPropertyAsync(
+            new PropertyReadRequest(
+                "REQ-WAVELENGTH",
+                "PM-01",
+                "wavelength.setting",
+                new InvocationContext(InvocationCallerKind.Debug)),
+            endpoint);
+
+        Assert.Equal(InvocationStatus.Succeeded, result.Status);
+        Assert.Equal(1550, result.Output!.Value.GetDouble());
+    }
+
+    [Fact]
+    public async Task WriteWavelengthProperty_MergesValueIntoBoundAction()
+    {
+        var fixture = new InvokerFixture();
+        var endpoint = new FakeDriverEndpoint();
+
+        var result = await fixture.Invoker.WritePropertyAsync(
+            new PropertyWriteRequest(
+                "REQ-WRITE",
+                "PM-01",
+                "wavelength.setting",
+                Parse("1552"),
+                new InvocationContext(InvocationCallerKind.Debug)),
+            endpoint);
+
+        Assert.Equal(InvocationStatus.Succeeded, result.Status);
+        Assert.Equal("wavelength.set", endpoint.LastRequest!.ActionId);
+        Assert.Equal(1552, endpoint.LastRequest.Arguments.GetProperty("wavelengthNm").GetDouble());
+    }
+
+    [Fact]
+    public async Task WriteProperty_InvalidValueIsRejectedBeforeEndpoint()
+    {
+        var fixture = new InvokerFixture();
+        var endpoint = new FakeDriverEndpoint();
+
+        var result = await fixture.Invoker.WritePropertyAsync(
+            new PropertyWriteRequest(
+                "REQ-WRITE-INVALID",
+                "PM-01",
+                "wavelength.setting",
+                Parse("0"),
+                new InvocationContext(InvocationCallerKind.Debug)),
+            endpoint);
+
+        Assert.Equal(InvocationStatus.Failed, result.Status);
+        Assert.Equal(InvocationErrorCode.InvalidArgument, result.Error!.Code);
+        Assert.Equal(0, endpoint.InvocationCount);
+    }
+
+    [Fact]
     public async Task ConformanceRunner_ExecutesCoreChecks()
     {
         var fixture = new InvokerFixture();

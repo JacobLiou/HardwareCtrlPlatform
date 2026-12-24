@@ -22,7 +22,7 @@ Catalog 扫描指定根目录下的 `*.manifest.json`，通过 `DriverContractLo
 - 任一包失败时，当前已发布目录保持不变，不产生部分注册
 - 同一 `(DriverId, DriverVersion, ContractVersion)` 出现在多个目录时拒绝，避免版本来源歧义
 
-当前扫描是启动/受控加载边界，不是运行中热更新协议。
+当前扫描是启动/受控加载边界，不是运行中热更新协议。扫描只排除包根目录相对路径中的 `bin/obj/.git/.vs`，避免源包与构建输出副本重复注册，同时允许包根本身位于构建输出目录。
 
 ## 2. Device Instance
 

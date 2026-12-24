@@ -138,6 +138,26 @@ public sealed class ContractRegistryTests
     }
 
     [Fact]
+    public void PropertyBinding_MustReferenceDeclaredActionAndSchemaPath()
+    {
+        var contract = LoadPowerMeter();
+        var property = contract.Capabilities.Properties[0];
+        var invalidProperty = property with
+        {
+            Read = new PropertyActionBinding("missing.action", ValuePath: "missingOutput")
+        };
+        var invalid = contract.Capabilities with
+        {
+            Properties = [invalidProperty, contract.Capabilities.Properties[1]]
+        };
+
+        var exception = Assert.Throws<ContractValidationException>(() =>
+            DriverContractValidator.ValidateAndThrow(contract.Manifest, invalid));
+
+        Assert.Contains(exception.Errors, error => error.Contains("missing.action"));
+    }
+
+    [Fact]
     public void Loader_RejectsCapabilityPathEscapingPackage()
     {
         var manifest = LoadPowerMeter().Manifest with { CapabilitiesFile = "../outside.json" };
