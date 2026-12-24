@@ -1,12 +1,15 @@
 <Application x:Class="Station.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              ShutdownMode="OnMainWindowClose">
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/Station.Shell;component/StationTheme.xaml" />
         <ResourceDictionary Source="Themes/DesignSystem.xaml" />
+        <ui:ThemesDictionary Theme="Light" />
+        <ui:ControlsDictionary />
       </ResourceDictionary.MergedDictionaries>
       <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </ResourceDictionary>

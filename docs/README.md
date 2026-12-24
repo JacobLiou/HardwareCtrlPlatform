@@ -49,6 +49,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [UDL Optical Driver v0.1](spec/Udl-Optical-Driver-v0.1.md) | x86 UDL 包、COM/stub 证据与真机 Blocked 状态 |
 | [App Shell Design System v0.1](spec/App-Shell-Design-System-v0.1.md) | 工位设计系统、DockPanel Shell、诊断区与高 DPI 验证 |
 | [Generic Tag Bridge v0.1](spec/Generic-Tag-Bridge-v0.1.md) | Property/Event → Tag/Alarm、质量语义、Supersede 与 Secret 脱敏 |
+| [Plugin Debug UX v0.1](spec/Plugin-Debug-UX-v0.1.md) | 驱动选择、搜索、即时校验、历史、诊断中心与脱敏导出 |
 
 ## 当前设计与工程指南
 

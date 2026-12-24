@@ -1,6 +1,6 @@
 # UI-002：Plugin Debug 操作体验升级
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：UI Modernization
 - 依赖：UI-001、TASK-014
 - 权威上下文：[Dynamic Driver Debug Spec](../docs/spec/Dynamic-Driver-Debug-v0.1.md)
@@ -30,4 +30,21 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Station.App.Tests/Station.App.Tests.csproj --nologo
+    PASS — 45 tests：搜索、参数错误阻断、历史、趋势、驱动切换、Alarm/Audit 和脱敏导出
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 240 local links in 84 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 316 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+[x] 实际 WPF-UI 启动、Ctrl+3 切换 Plugin Debug、界面执行 power.read
+    PASS — 125% DPI 下显示 Driver/Host/参数/诊断区，执行结果为 Succeeded
+```
+
+产物：WPF-UI 4.3.0 FluentWindow/NavigationView/Card、驱动选择、能力搜索、即时参数校验、执行历史、Property 趋势、诊断中心和脱敏导出。修复 DataTemplate 外层 DataContext 与 DI 注册，保留全部真实驱动交互测试。

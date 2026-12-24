@@ -1,6 +1,10 @@
 using System.IO;
+using System.Text.Json;
+using Device.Contracts.Tags;
 using Device.Plugin.Contracts;
+using Device.Tags;
 using Microsoft.Extensions.Configuration;
+using Station.Alarms;
 using Station.App.Plugin;
 using Station.App.ViewModels;
 
@@ -16,6 +20,9 @@ public sealed class PluginDebugViewModelTests
 
         Assert.Equal(2, viewModel.Actions.Count);
         Assert.Equal(2, viewModel.Properties.Count);
+        Assert.NotEmpty(viewModel.DriverOptions);
+        Assert.NotEmpty(viewModel.DriverText);
+        Assert.NotEmpty(viewModel.ConnectionText);
         Assert.Equal("power.read", viewModel.SelectedAction!.Descriptor.Id);
         var channel = Assert.Single(viewModel.Arguments);
         Assert.Equal("channel", channel.Name);
@@ -161,23 +168,164 @@ public sealed class PluginDebugViewModelTests
         }
     }
 
+    [Fact]
+    public async Task SearchText_FiltersActionsAndProperties()
+    {
+        await using var host = await StartHostAsync();
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+        viewModel.SearchText = "wavelength";
+
+        Assert.Contains(viewModel.Actions, action => action.Descriptor.Id == "wavelength.set");
+        Assert.DoesNotContain(viewModel.Actions, action => action.Descriptor.Id == "power.read");
+        Assert.Contains(viewModel.Properties, property => property.Descriptor.Id == "wavelength.setting");
+        viewModel.SearchText = string.Empty;
+        Assert.Equal(2, viewModel.Actions.Count);
+    }
+
+    [Fact]
+    public async Task InvalidArgument_IsBlockedBeforeInvocationAndShownInline()
+    {
+        await using var host = await StartHostAsync();
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+        viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "wavelength.set");
+        viewModel.Arguments[0].Value = "0";
+
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal("Invalid arguments", viewModel.StatusText);
+        Assert.True(viewModel.HasArgumentErrors);
+        Assert.True(viewModel.Arguments[0].HasError);
+        Assert.Empty(viewModel.ExecutionHistory);
+    }
+
+    [Fact]
+    public async Task ExecuteAndReadProperty_RecordHistoryAndGoodNumericTrend()
+    {
+        await using var host = await StartHostAsync();
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        var property = viewModel.Properties.Single(item => item.Descriptor.Id == "power.reading");
+        await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+
+        Assert.Equal("Succeeded", viewModel.StatusText);
+        Assert.Equal(2, viewModel.ExecutionHistory.Count);
+        Assert.Equal("power.read", viewModel.ExecutionHistory[1].Operation);
+        Assert.Equal(TagQuality.Good, property.Quality);
+        Assert.True(property.Samples.Count > 0);
+        Assert.Contains(viewModel.AuditLog, line => line.Contains("power.read"));
+    }
+
+    [Fact]
+    public async Task ApplyDriver_RebuildsCapabilitiesForAnotherDriver()
+    {
+        await using var host = await StartHostAsync();
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+        viewModel.SelectedDriver = viewModel.DriverOptions.Single(option => option.DriverId == "simulator.laser-source");
+
+        await viewModel.ApplyDriverCommand.ExecuteAsync(null);
+
+        Assert.Contains("simulator.laser-source", viewModel.DriverText);
+        Assert.Contains("TLS-01", viewModel.DriverText);
+        Assert.Contains(viewModel.Actions, action => action.Descriptor.Id == "output.set");
+        viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "output.set");
+        viewModel.Arguments[0].Value = "true";
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        Assert.Equal("Succeeded", viewModel.StatusText);
+    }
+
+    [Fact]
+    public async Task DiagnosticsExport_ContainsAlarmAuditAndNoSecrets()
+    {
+        var store = new InMemoryTagStore();
+        var alarms = new AlarmEngine(store, new[]
+        {
+            new AlarmDefinition
+            {
+                AlarmId = "PowerHigh",
+                SourceTagId = "PM-01.Power",
+                Kind = AlarmKind.Threshold,
+                Comparator = AlarmComparator.Above,
+                High = -15,
+                Latching = false
+            }
+        });
+        await using var host = await StartHostAsync(
+            alarmEngine: alarms,
+            tagStore: store,
+            includeTagBridge: true);
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        var property = viewModel.Properties.Single(item => item.Descriptor.Id == "power.reading");
+        await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+        Assert.Contains(viewModel.AlarmLog, line => line.Contains("PowerHigh"));
+
+        var directory = Path.Combine(Path.GetTempPath(), "ui002-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = await PluginDebugSessionExporter.ExportAsync(
+                host,
+                viewModel.ExecutionHistory,
+                viewModel.EventLog,
+                viewModel.Properties,
+                viewModel.AlarmLog,
+                directory);
+            var json = File.ReadAllText(path);
+            using var document = JsonDocument.Parse(json);
+
+            Assert.Contains("PowerHigh", json);
+            Assert.Contains("power.read", json);
+            Assert.Contains("secretsIncluded", json);
+            Assert.DoesNotContain("secret-value", json);
+            Assert.False(document.RootElement.GetProperty("secretsIncluded").GetBoolean());
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
     private static async Task<PluginRuntimeHost> StartHostAsync(
         string driverId = "simulator.power-meter",
-        string instanceId = "PM-01")
+        string instanceId = "PM-01",
+        IAlarmEngine? alarmEngine = null,
+        ITagStore? tagStore = null,
+        bool includeTagBridge = false)
     {
         var packageRoot = Path.Combine(FindRepositoryRoot(), "drivers");
+        var values = new Dictionary<string, string?>
+        {
+            ["Plugin:PackageRoot"] = packageRoot,
+            ["Plugin:DriverId"] = driverId,
+            ["Plugin:DriverVersion"] = "1.0.0",
+            ["Plugin:InstanceId"] = instanceId,
+            ["Plugin:StartupTimeoutMs"] = "5000",
+            ["Plugin:HeartbeatIntervalMs"] = "500"
+        };
+        if (includeTagBridge)
+        {
+            values["Plugin:Tags:0:TagId"] = "PM-01.Power";
+            values["Plugin:Tags:0:PropertyId"] = "power.reading";
+            values["Plugin:Tags:0:Access"] = "Read";
+            values["Plugin:Tags:0:PeriodMs"] = "100";
+            values["Plugin:Tags:0:StaleAfterMs"] = "500";
+            values["Plugin:Tags:0:Unit"] = "dBm";
+            values["Plugin:Tags:0:ValuePath"] = "value";
+            values["Plugin:Tags:0:SupersedeLegacy"] = "true";
+            values["Plugin:Events:0:TagId"] = "PM-01.State";
+            values["Plugin:Events:0:EventId"] = "health.changed";
+            values["Plugin:Events:0:ValuePath"] = "state";
+            values["Plugin:Events:0:SupersedeLegacy"] = "true";
+        }
+
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Plugin:PackageRoot"] = packageRoot,
-                ["Plugin:DriverId"] = driverId,
-                ["Plugin:DriverVersion"] = "1.0.0",
-                ["Plugin:InstanceId"] = instanceId,
-                ["Plugin:StartupTimeoutMs"] = "5000",
-                ["Plugin:HeartbeatIntervalMs"] = "100"
-            })
+            .AddInMemoryCollection(values)
             .Build();
-        var host = new PluginRuntimeHost(configuration);
+        var host = new PluginRuntimeHost(configuration, tagStore, alarmEngine);
         await host.StartAsync();
         return host;
     }

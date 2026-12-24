@@ -94,6 +94,7 @@ public partial class App : System.Windows.Application
                 services.AddSingleton(sp => new TagPollingExclusions(
                     sp.GetRequiredService<PluginRuntimeHost>().SupersededLegacyTagIds));
                 services.AddSingleton<PluginRuntimeHost>();
+                services.AddSingleton<TagWriter>();
                 services.Replace(ServiceDescriptor.Singleton<ITagWriter>(sp =>
                     new CompositeTagWriter(
                         sp.GetRequiredService<TagWriter>(),
@@ -102,7 +103,11 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();
                 services.AddSingleton<SessionHistoryViewModel>();
-                services.AddSingleton<MainShellViewModel>();
+                services.AddSingleton(sp => new MainShellViewModel(
+                    sp.GetRequiredService<MainViewModel>(),
+                    sp.GetRequiredService<DeviceDebugViewModel>(),
+                    sp.GetRequiredService<SessionHistoryViewModel>(),
+                    sp.GetRequiredService<PluginDebugViewModel>()));
                 services.AddSingleton<MainWindow>();
             })
             .Build();

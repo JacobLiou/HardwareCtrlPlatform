@@ -48,11 +48,15 @@ public sealed class AppShellDesignTests
         Assert.Contains("DiagnosticsPanel", xaml);
         Assert.Contains("PageTemplateSelector", xaml);
         Assert.Contains("PluginDebugPageTemplate", xaml);
+        Assert.Contains("DataContext.PluginDebug, RelativeSource={RelativeSource AncestorType=ContentControl}", xaml);
         Assert.Contains("DevicesPageTemplate", xaml);
         Assert.Contains("SessionsPageTemplate", xaml);
         Assert.Contains("MinWidth=\"800\"", xaml);
         Assert.Contains("MinHeight=\"500\"", xaml);
-        Assert.Contains("StatusBar", xaml);
+        Assert.Contains("StatusLight", xaml);
+        Assert.Contains("ui:NavigationView", xaml);
+        Assert.Contains("ui:Card", xaml);
+        Assert.Contains("PreviewKeyDown", xaml);
     }
 
     [Fact]
@@ -84,6 +88,8 @@ public sealed class AppShellDesignTests
     {
         var xaml = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Station.App", "App.xaml"));
         Assert.Contains("Themes/DesignSystem.xaml", xaml);
+        Assert.Contains("ui:ThemesDictionary", xaml);
+        Assert.Contains("ui:ControlsDictionary", xaml);
     }
 
     private static void RunSta(Action action)

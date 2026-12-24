@@ -1,152 +1,124 @@
-<Window x:Class="Station.App.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:shell="clr-namespace:Station.Shell;assembly=Station.Shell"
-        xmlns:views="clr-namespace:Station.App.Views"
-        xmlns:selectors="clr-namespace:Station.App.Selectors"
-        Title="HardwareCtrlPlatform"
-        Width="900"
-        Height="550"
-        MaxWidth="900"
-        MaxHeight="550"
-        MinWidth="800"
-        MinHeight="500"
-        SizeToContent="Manual"
-        WindowState="Normal"
-        WindowStartupLocation="CenterScreen"
-        ResizeMode="CanResize"
-        UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
-        RenderOptions.ClearTypeHint="Enabled"
-        TextOptions.TextFormattingMode="Display"
-        Background="{StaticResource AppBackgroundBrush}">
-  <Window.Resources>
+<ui:FluentWindow x:Class="Station.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:shell="clr-namespace:Station.Shell;assembly=Station.Shell"
+                 xmlns:views="clr-namespace:Station.App.Views"
+                 xmlns:selectors="clr-namespace:Station.App.Selectors"
+                 Title="HardwareCtrlPlatform"
+                 Width="900"
+                 Height="550"
+                 MaxWidth="900"
+                 MaxHeight="550"
+                 MinWidth="800"
+                 MinHeight="500"
+                 SizeToContent="Manual"
+                 WindowState="Normal"
+                 WindowStartupLocation="CenterScreen"
+                 ResizeMode="CanResize"
+                 UseLayoutRounding="True"
+                 SnapsToDevicePixels="True"
+                 RenderOptions.ClearTypeHint="Enabled"
+                 TextOptions.TextFormattingMode="Display"
+                 PreviewKeyDown="MainWindow_KeyDown">
+  <ui:FluentWindow.Resources>
     <selectors:PageTemplateSelector x:Key="PageTemplateSelector" />
     <DataTemplate x:Key="StationPageTemplate">
-      <views:StationHomeView DataContext="{Binding Station}" />
+      <views:StationHomeView DataContext="{Binding DataContext.Station, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
     <DataTemplate x:Key="DevicesPageTemplate">
-      <views:DeviceDebugView DataContext="{Binding Devices}" />
+      <views:DeviceDebugView DataContext="{Binding DataContext.Devices, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
     <DataTemplate x:Key="PluginDebugPageTemplate">
-      <views:PluginDebugView DataContext="{Binding PluginDebug}" />
+      <views:PluginDebugView DataContext="{Binding DataContext.PluginDebug, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
     <DataTemplate x:Key="SessionsPageTemplate">
-      <views:SessionHistoryView DataContext="{Binding SessionHistory}" />
+      <views:SessionHistoryView DataContext="{Binding DataContext.SessionHistory, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
-    <DataTemplate x:Key="NavigationItemTemplate">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="32" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Border Width="26" Height="26" HorizontalAlignment="Left"
-                Background="{StaticResource PrimarySoftBrush}" CornerRadius="6">
-          <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                     FontWeight="SemiBold" Foreground="{StaticResource PrimaryBrush}"
-                     Text="{Binding Glyph}" />
-        </Border>
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
-          <TextBlock Margin="0,2,0,0" Style="{StaticResource CaptionText}" Text="{Binding Subtitle}" />
-        </StackPanel>
-      </Grid>
-    </DataTemplate>
-  </Window.Resources>
+  </ui:FluentWindow.Resources>
 
-  <DockPanel x:Name="RootDockPanel" LastChildFill="True">
+  <DockPanel>
+  <ui:NavigationView x:Name="MainNavigation"
+                     DockPanel.Dock="Left"
+                     Width="230"
+                     PaneDisplayMode="Left"
+                     OpenPaneLength="230"
+                     IsBackButtonVisible="Collapsed"
+                     SelectionChanged="MainNavigation_SelectionChanged">
+    <ui:NavigationView.PaneHeader>
+      <ui:Card Margin="8" Footer="Universal Device Control">
+        <TextBlock FontSize="20" FontWeight="SemiBold" Text="HC" />
+      </ui:Card>
+    </ui:NavigationView.PaneHeader>
 
-    <Border DockPanel.Dock="Top" Style="{StaticResource HeaderBorder}">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Width="38" Height="38" Background="{StaticResource PrimaryBrush}" CornerRadius="10">
-            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Foreground="{StaticResource WhiteBrush}" FontSize="16" FontWeight="Bold"
-                       Text="HC" />
-          </Border>
-          <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Style="{StaticResource TitleText}" Text="HardwareCtrlPlatform" />
-            <TextBlock Margin="0,2,0,0" Style="{StaticResource CaptionText}" Text="UNIVERSAL DEVICE CONTROL" />
+    <ui:NavigationView.MenuItems>
+      <ui:NavigationViewItem Content="Station" TargetPageTag="Station" IsActive="True">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="Home24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
+      <ui:NavigationViewItem Content="Devices" TargetPageTag="Devices">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="Settings24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
+      <ui:NavigationViewItem Content="Plugin Debug" TargetPageTag="PluginDebug">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="Play24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
+      <ui:NavigationViewItem Content="Sessions" TargetPageTag="Sessions">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="History24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
+    </ui:NavigationView.MenuItems>
+
+  </ui:NavigationView>
+
+      <Grid Margin="16">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:Card Grid.Row="0" Margin="0,0,0,12" Footer=".NET 8  |  x86  |  UDL + Plugin Runtime">
+          <StackPanel>
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="HardwareCtrlPlatform" />
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Station.Title}" />
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+              <shell:StatusLight Status="Good" />
+              <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="SYSTEM READY" />
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </DockPanel>
-    </Border>
+        </ui:Card>
 
-
-    <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceAltBrush}" Padding="16,6">
-      <DockPanel VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal">
-          <TextBlock Style="{StaticResource SectionTitleText}" Text="{Binding Station.Title}" />
-          <TextBlock Margin="12,0,0,0" VerticalAlignment="Center"
-                     Style="{StaticResource CaptionText}" Text="Station workspace" />
-          <shell:StatusLight Margin="16,0,0,0" Status="Good" />
-          <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
-                     Foreground="{StaticResource SuccessBrush}" Text="SYSTEM READY" />
-        </StackPanel>
-        <Button x:Name="DiagnosticsToggle" DockPanel.Dock="Right"
-                Style="{StaticResource GhostButton}" Content="Hide diagnostics"
-                Click="DiagnosticsToggle_Click" />
-      </DockPanel>
-    </Border>
-
-    <StatusBar x:Name="MainStatusBar" DockPanel.Dock="Bottom" MinHeight="30" Height="30" Visibility="Visible">
-      <StatusBarItem>
-        <StackPanel Orientation="Horizontal">
-          <shell:StatusLight Status="Good" />
-          <TextBlock Margin="6,0,0,0" Text="Host connected" />
-        </StackPanel>
-      </StatusBarItem>
-      <StatusBarItem>
-        <TextBlock Text="{Binding Station.DevicesText}" />
-      </StatusBarItem>
-      <StatusBarItem>
-        <TextBlock Text="Tags: live" />
-      </StatusBarItem>
-      <StatusBarItem HorizontalAlignment="Right">
-        <TextBlock Style="{StaticResource CaptionText}" Text=".NET 8  |  x86  |  UDL + Plugin Runtime" />
-      </StatusBarItem>
-    </StatusBar>
-
-    <DockPanel x:Name="WorkspacePanel" LastChildFill="True">
-      <Border DockPanel.Dock="Left" Style="{StaticResource NavigationBorder}">
-        <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Margin="4,0,0,10"
-                     Style="{StaticResource CaptionText}" Text="WORKSPACE" />
-          <ListBox ItemsSource="{Binding NavigationItems}"
-                   SelectedItem="{Binding SelectedNavigation}"
-                   ItemTemplate="{StaticResource NavigationItemTemplate}" />
-        </DockPanel>
-      </Border>
-
-      <Border x:Name="DiagnosticsPanel" DockPanel.Dock="Bottom"
-              Height="180" Margin="16,0,16,8" Style="{StaticResource DiagnosticsBorder}"
-              Opacity="1" Visibility="Visible">
-        <DockPanel>
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock Style="{StaticResource CaptionText}" Text="DIAGNOSTICS" />
-            <shell:AlarmBanner Margin="0,10,0,0" Severity="Warning"
-                               Message="{Binding Station.InterlockText}" />
-            <TextBlock Margin="0,12,0,6" Style="{StaticResource SectionTitleText}" Text="Recent activity" />
-          </StackPanel>
-          <ListBox ItemsSource="{Binding Station.RunLog}" />
-          <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <TextBlock Style="{StaticResource CaptionText}" Text="SESSION" />
-            <TextBlock Margin="0,4,0,0" Text="{Binding Station.LastSessionText}" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionText}" Text="{Binding Station.UploadText}" />
-          </StackPanel>
-        </DockPanel>
-      </Border>
-
-      <ScrollViewer HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Disabled"
-                    Background="{StaticResource AppBackgroundBrush}">
-        <ContentControl Padding="{StaticResource PagePadding}"
+        <ContentControl Grid.Row="1"
                         Content="{Binding SelectedPage}"
                         ContentTemplateSelector="{StaticResource PageTemplateSelector}" />
-      </ScrollViewer>
-    </DockPanel>
 
+        <ui:Card x:Name="DiagnosticsPanel" Grid.Row="2" Height="180" Margin="0,12,0,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+              <DockPanel>
+                <TextBlock FontWeight="SemiBold" Text="Diagnostics" />
+                <ui:Button x:Name="DiagnosticsToggle"
+                           DockPanel.Dock="Right"
+                           Content="Hide diagnostics"
+                           Click="DiagnosticsToggle_Click" />
+              </DockPanel>
+              <shell:AlarmBanner Margin="0,8,0,0" Severity="Warning"
+                                 Message="{Binding Station.InterlockText}" />
+              <TextBlock Margin="0,8,0,4" FontWeight="SemiBold" Text="Recent activity" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Station.RunLog}" />
+            <StackPanel DockPanel.Dock="Bottom">
+              <TextBlock Text="{Binding Station.LastSessionText}" />
+              <TextBlock Opacity="0.7" Text="{Binding Station.UploadText}" />
+            </StackPanel>
+          </DockPanel>
+        </ui:Card>
+      </Grid>
   </DockPanel>
-</Window>
+</ui:FluentWindow>

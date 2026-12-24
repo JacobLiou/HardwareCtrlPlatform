@@ -18,6 +18,7 @@ App 通过统一 App Shell 提供 `Plugin Debug` 工作区，启动时通过 `Pl
 - Property 列表与 Read / Write
 - Event 监视与停止
 - Result Status、Completion、耗时、Output 和错误信息
+- 驱动/实例选择、能力搜索、即时参数校验、执行历史、Property 质量趋势、Alarm/Audit 诊断中心和脱敏 DebugSession 导出，详见 [Plugin Debug UX v0.1](Plugin-Debug-UX-v0.1.md)
 
 Action 参数由 ValueSchema 生成，支持数值、字符串、布尔、枚举和复杂 JSON 回退；不包含 PowerMeter/Laser/Switch 固定业务面板。
 

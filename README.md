@@ -42,7 +42,7 @@ pwsh -File scripts/Test-RepoLinks.ps1
 - `Device.Hosting / Device.Tags`：当前配置装配、设备生命周期与 Tag 数据面
 - `Station.Workflow`：显式状态、互锁、超时、取消、Fault/Reset、Trace
 - `Station.Alarms / Session / Observability`：报警、local-first 追溯、上传与文件日志
-- `Station.App / Station.Shell`：统一设计系统、DockPanel App Shell、通用控件，以及可见的 `Plugin Debug` 动态驱动调试工作区
+- `Station.App / Station.Shell`：WPF-UI FluentWindow/NavigationView/Card、统一设计系统、通用控件，以及可见的 `Plugin Debug` 动态驱动调试工作区
 
 当前实现指南见 [docs/design](docs/design/)，当前行为契约见 [docs/spec](docs/spec/)。
 
