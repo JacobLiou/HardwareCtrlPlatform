@@ -40,6 +40,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Contract Registry v0.1](spec/Contract-Registry-v0.1.md) | 描述加载、语义校验、版本注册与运行值校验 |
 | [Package and Instance Catalog v0.1](spec/Package-And-Instance-Catalog-v0.1.md) | 包发现、描述哈希、实例、Alias 与脱敏快照 |
 | [Resource Scheduling and Audit v0.1](spec/Resource-Scheduling-And-Audit-v0.1.md) | Resource Lease、RetryGuard 与脱敏 Audit |
+| [Generic Invoker and Conformance v0.1](spec/Generic-Invoker-And-Conformance-v0.1.md) | 统一调用、结果语义与驱动 Conformance Kit |
 
 ## 当前设计与工程指南
 

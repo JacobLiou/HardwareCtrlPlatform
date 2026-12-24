@@ -1,6 +1,6 @@
 # TASK-007：Generic Invoker 与 Conformance Kit
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-006
 - 权威上下文：[ADR-001](../decisions/ADR-001-descriptive-device-capabilities.md)、[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.Plugin.Runtime.Tests/Device.Plugin.Runtime.Tests.csproj --nologo
+    PASS — 40 runtime tests，含 Invoker 全路径与 Conformance Runner
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 196 local links in 72 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 258 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`IDriverEndpoint`、`GenericInvoker`、`DriverConformanceRunner`、`ConformanceValueFactory` 与 `Generic-Invoker-And-Conformance-v0.1.md`。已验证非法输入/输出、Resource Busy、RequestId 不匹配、Timeout、确认/未确认取消、Event Payload 和 Skipped。Fake Endpoint 仅存在测试程序集。
