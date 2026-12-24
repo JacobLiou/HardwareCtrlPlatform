@@ -6,7 +6,7 @@
 
 ## 1. 可见功能
 
-App 新增 `Plugin Debug` Tab，启动时通过 `PluginRuntimeHost` 启动配置选择的独立 Driver Package。
+App 通过统一 App Shell 提供 `Plugin Debug` 工作区，启动时通过 `PluginRuntimeHost` 启动配置选择的独立 Driver Package。
 
 当前展示和操作：
 

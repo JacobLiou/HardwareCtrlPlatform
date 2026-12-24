@@ -1,6 +1,6 @@
 # UDL Optical Driver Package v0.1
 
-> 状态：自动化实现完成；真机验收 Blocked
+> 状态：自动化实现完成；用户确认阶段验收，真机数据未补充
 > 关联：[ADR-002](../../decisions/ADR-002-full-driver-migration.md)、[TASK-013](../../tasks/TASK-013-udl-driver-migration.md)
 > 实现：`drivers/Udl.Optical`
 
@@ -10,7 +10,7 @@
 
 - stub backend 的自动化测试已通过
 - 真实 COM backend 的配置缺失 fail-fast 已验证
-- **没有执行真实 UDL 硬件验收，TASK-013 保持 Blocked**
+- **没有补充真实 UDL 硬件数据证据；TASK-013 按用户阶段验收关闭，后续仍需补充真机证据**
 
 stub 结果不得被解释成真机通过。
 
@@ -58,13 +58,13 @@ stub 结果不得被解释成真机通过。
 - Conformance Runner 与健康事件
 - 同一个动态 Plugin Debug ViewModel 操作 UDL Stub
 
-## 5. 真机验收待满足项
+## 5. 真机数据补充项（不阻塞当前阶段）
 
-需要用户提供或确认：
+后续如有条件，建议补充：
 
 1. 可访问的 `set/UDLConfig.xml` 及对应 UDL 设备环境
 2. 可执行的设备型号、通道和资源映射
 3. 真实 UDL 会话和硬件连接
-4. 记录设备、驱动版本、配置版本、操作步骤和实际结果
+4. 设备、驱动版本、配置版本、操作步骤和实际结果
 
-在这些条件满足前，不进入 TASK-014 的串行任务链；TASK-013 的状态保持 `Blocked`。
+TASK-013 已按用户对当前阶段的验收决定关闭，但本文不把自动化 stub 结果写成真机数据验证通过。下一阶段进入 UI-001 与 TASK-014 规划。

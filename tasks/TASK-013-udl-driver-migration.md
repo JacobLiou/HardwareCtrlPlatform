@@ -1,6 +1,6 @@
 # TASK-013：UDL x86 Driver Package 全量直迁
 
-- 状态：Blocked
+- 状态：Completed（用户确认当前阶段验收；未补充真机数据）
 - 阶段：Phase B
 - 依赖：TASK-012
 - 权威上下文：[ADR-002](../decisions/ADR-002-full-driver-migration.md)、[当前 UDL 平台](../docs/design/UDL-Device-Platform-README.md)
@@ -44,4 +44,4 @@
     PASS
 ```
 
-真机验收：Blocked。当前环境未找到 `set/UDLConfig.xml`，也没有真实设备、通道和会话证据，因此没有将 stub 结果标记为真机通过。待用户提供 UDL 配置、设备型号/通道映射和可执行真机环境后，再进行 TASK-013 最终验收。
+验收记录：自动化验证和用户“当前验证基本 OK”的阶段确认已完成，TASK-013 按用户验收决定关闭。文档没有将其写成 UDL 真机数据验证通过；真机配置、设备/通道数据和会话证据仍未补充，后续如有条件应追加到本 Task 的证据附录。
