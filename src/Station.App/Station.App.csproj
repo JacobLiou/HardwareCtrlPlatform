@@ -29,6 +29,7 @@
     <ProjectReference Include="..\Device.Tags\Device.Tags.csproj" />
     <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
     <ProjectReference Include="..\Device.DriverHost\Device.DriverHost.csproj" />
+    <ProjectReference Include="..\Device.Integration.Plugin\Device.Integration.Plugin.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json">

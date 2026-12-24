@@ -5,6 +5,7 @@ using Device.Server.Registry;
 using Device.Simulators;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Device.Tags.Tests;
 
@@ -84,6 +85,72 @@ public sealed class TagAdapterAndPollerTests
                 StaleAfterMs = 200
             }
         ]));
+    }
+
+    [Fact]
+    public async Task Poller_SupersededTagIsExcludedFromLegacyCollection()
+    {
+        var definition = new DeviceDefinition(
+            "PM-01",
+            "OpticalPowerMeter",
+            DeviceProviderKind.Simulator,
+            SimulatorDriverResolver.PowerMeterDriver);
+        var (_, client) = SimulatorPlatformFactory.Create(definition);
+        var power = new TagDefinition
+        {
+            TagId = "PM-01.Power",
+            DeviceId = "PM-01",
+            Access = TagAccess.Read,
+            Capability = "IOpticalPowerMeter",
+            Operation = "ReadPower",
+            PeriodMs = 20,
+            StaleAfterMs = 1000
+        };
+        var state = new TagDefinition
+        {
+            TagId = "PM-01.State",
+            DeviceId = "PM-01",
+            Access = TagAccess.Read,
+            Capability = "IDevice",
+            Operation = "GetHealth",
+            Args = new Dictionary<string, object?> { ["field"] = "State" },
+            PeriodMs = 20,
+            StaleAfterMs = 1000
+        };
+        var store = new InMemoryTagStore();
+        var poller = new TagPollerHostedService(
+            new TagRegistry([power, state]),
+            store,
+            client,
+            [definition],
+            NullLogger<TagPollerHostedService>.Instance,
+            new TagPollingExclusions(["PM-01.Power"]));
+
+        await poller.StartAsync(CancellationToken.None);
+        try
+        {
+            var started = DateTimeOffset.UtcNow;
+            while (true)
+            {
+                if (store.TryGet("PM-01.State", out var stateSnapshot) && stateSnapshot!.Quality == TagQuality.Good)
+                {
+                    break;
+                }
+
+                if (DateTimeOffset.UtcNow - started > TimeSpan.FromSeconds(3))
+                {
+                    throw new TimeoutException("Legacy health tag was not polled before timeout.");
+                }
+
+                await Task.Delay(20);
+            }
+
+            Assert.False(store.TryGet("PM-01.Power", out _));
+        }
+        finally
+        {
+            await poller.StopAsync(CancellationToken.None);
+        }
     }
 
     [Fact]

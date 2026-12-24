@@ -31,7 +31,7 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 | [TASK-012](TASK-012-native-driver-migration.md) | Completed | Native Driver 全量直迁 | Native 新路径 |
 | [TASK-013](TASK-013-udl-driver-migration.md) | Completed | UDL x86 Driver Package 全量直迁 | 自动化完成，用户确认验收，真机数据未补充 |
 | [UI-001](UI-001-app-shell-design-system.md) | Completed | App Shell 与工位设计系统 | 统一视觉与导航基础 |
-| [TASK-014](TASK-014-generic-tag-bridge.md) | Pending | Generic Tag Bridge 与 Alarm 复用 | 数据面统一 |
+| [TASK-014](TASK-014-generic-tag-bridge.md) | Completed | Generic Tag Bridge 与 Alarm 复用 | 数据面统一 |
 | [UI-002](UI-002-plugin-debug-ux.md) | Pending | Plugin Debug 操作体验升级 | 现场调试工作区 |
 
 ## Phase C — 数据化 Flow 与积木式调度

@@ -14,7 +14,8 @@ public sealed class TagPollerHostedService(
     ITagStore store,
     IUdlServerClient client,
     IReadOnlyList<DeviceDefinition> devices,
-    ILogger<TagPollerHostedService> logger) : BackgroundService
+    ILogger<TagPollerHostedService> logger,
+    TagPollingExclusions? exclusions = null) : BackgroundService
 {
     private readonly InMemoryTagStore? _memoryStore = store as InMemoryTagStore;
 
@@ -22,6 +23,7 @@ public sealed class TagPollerHostedService(
     {
         var readable = registry.Definitions
             .Where(d => d.Access is TagAccess.Read or TagAccess.ReadWrite)
+            .Where(d => exclusions?.Contains(d.TagId) != true)
             .ToArray();
 
         if (readable.Length == 0)

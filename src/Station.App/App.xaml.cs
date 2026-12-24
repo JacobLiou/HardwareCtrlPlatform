@@ -1,10 +1,13 @@
 using System.Windows;
 using Device.Contracts.Tags;
 using Device.Hosting;
+using Device.Integration.Plugin;
+using Device.Tags;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Station.Alarms;
 using Station.App.Plugin;
 using Station.App.ViewModels;
@@ -88,7 +91,13 @@ public partial class App : System.Windows.Application
                 services.AddStationSession(context.Configuration);
                 services.AddSessionUpload(context.Configuration);
                 services.AddAlarmPlatform(context.Configuration);
+                services.AddSingleton(sp => new TagPollingExclusions(
+                    sp.GetRequiredService<PluginRuntimeHost>().SupersededLegacyTagIds));
                 services.AddSingleton<PluginRuntimeHost>();
+                services.Replace(ServiceDescriptor.Singleton<ITagWriter>(sp =>
+                    new CompositeTagWriter(
+                        sp.GetRequiredService<TagWriter>(),
+                        sp.GetRequiredService<PluginRuntimeHost>().TagBridge)));
                 services.AddSingleton<PluginDebugViewModel>();
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();

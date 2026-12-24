@@ -58,5 +58,5 @@ Diagnostics 默认展开，可通过 `Hide diagnostics` 收起/展开，不引�
 ## 6. 当前边界
 
 - 本 Task 只建立 App Shell 和设计系统，不替代 UI-002 的操作体验升级
-- Plugin Debug 仍复用现有动态 ViewModel，搜索、即时校验、诊断中心和 DebugSession 导出由 UI-002 实现
+- Plugin Debug 仍复用现有动态 ViewModel，搜索、即时校验、诊断中心和 DebugSession 导出由 UI-002 实现；真实 Tag/Alarm 数据面已在 TASK-014 接入
 - 真实 UDL 硬件数据仍以 TASK-013 的证据边界为准

@@ -1,5 +1,7 @@
 using System.IO;
+using Device.Contracts.Tags;
 using Device.DriverHost;
+using Device.Integration.Plugin;
 using Device.Plugin.Runtime;
 using Microsoft.Extensions.Configuration;
 
@@ -8,12 +10,18 @@ namespace Station.App.Plugin;
 public sealed class PluginRuntimeHost : IAsyncDisposable
 {
     private readonly IConfiguration _configuration;
+    private readonly PluginTagBridgeOptions _tagOptions;
     private DriverHostSupervisor? _supervisor;
 
-    public PluginRuntimeHost(IConfiguration configuration)
+    public PluginRuntimeHost(IConfiguration configuration, ITagStore? tagStore = null)
     {
         _configuration = configuration;
+        _tagOptions = PluginTagBridgeConfiguration.Read(configuration);
+        TagBridge = new GenericTagBridge(_tagOptions, tagStore);
     }
+
+    public GenericTagBridge TagBridge { get; }
+    public IReadOnlyCollection<string> SupersededLegacyTagIds => _tagOptions.SupersededLegacyTagIds;
 
     public DeviceInstance? Instance { get; private set; }
     public GenericInvoker? Invoker { get; private set; }
@@ -60,15 +68,24 @@ public sealed class PluginRuntimeHost : IAsyncDisposable
             ConnectionTimeout: TimeSpan.FromMilliseconds(GetInt("Plugin:ConnectionTimeoutMs", 300)),
             HeartbeatInterval: TimeSpan.FromMilliseconds(GetInt("Plugin:HeartbeatIntervalMs", 200))));
         Endpoint = await _supervisor.StartAsync(cancellationToken);
+        TagBridge.Attach(Instance!, Invoker!, Endpoint);
+        await TagBridge.StartAsync(cancellationToken);
     }
 
     public async Task StopAsync()
     {
         if (_supervisor is not null)
         {
-            await _supervisor.StopAsync();
-            _supervisor = null;
-            Endpoint = null;
+            try
+            {
+                await TagBridge.StopAsync();
+            }
+            finally
+            {
+                await _supervisor.StopAsync();
+                _supervisor = null;
+                Endpoint = null;
+            }
         }
     }
 
