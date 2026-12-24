@@ -1,6 +1,6 @@
 # TASK-006：ResourceScheduler、结果语义与 Audit
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-005
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)、[Device Runtime Spec](../docs/spec/Device-Runtime.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.Plugin.Runtime.Tests/Device.Plugin.Runtime.Tests.csproj --nologo
+    PASS — 29 runtime tests，含 Lease、取消、RetryGuard、Audit 与脱敏
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 192 local links in 71 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 247 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`ResourceScheduler`、`ResourceLeaseSnapshot`、`RetryGuard`、`ControlOperationAuditEntry`、`InMemoryControlOperationAuditor` 与 `Resource-Scheduling-And-Audit-v0.1.md`。已派发超时/结果不确定禁止自动重试，Audit 支持已知 Secret 和调用方补充敏感值脱敏。

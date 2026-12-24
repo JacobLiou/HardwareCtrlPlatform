@@ -1,6 +1,6 @@
 # TASK-005：Driver Package 与 Device Instance 目录
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-004
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.Plugin.Runtime.Tests/Device.Plugin.Runtime.Tests.csproj --nologo
+    PASS — 20 runtime tests，含包原子性、实例、Alias 与 Secret 脱敏
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 189 local links in 70 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 238 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`DriverPackageCatalog`、`DeviceInstanceRegistry`、`DriverPackageInfo`、`DeviceInstanceSnapshot` 与 `Package-And-Instance-Catalog-v0.1.md`。包扫描原子提交，实例精确锁定驱动版本，快照不包含 SecretRef 或 Secret 参数值。
