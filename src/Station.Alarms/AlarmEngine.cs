@@ -78,7 +78,8 @@ public sealed class AlarmEngine : IAlarmEngine
         ITagStore tagStore,
         IEnumerable<AlarmDefinition> definitions,
         ILogger<AlarmEngine>? logger = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        bool evaluateExisting = true)
     {
         ArgumentNullException.ThrowIfNull(tagStore);
 
@@ -99,7 +100,19 @@ public sealed class AlarmEngine : IAlarmEngine
         _logger = logger;
 
         tagStore.Changed += OnTagChanged;
-        foreach (var snapshot in tagStore.Snapshot())
+        if (evaluateExisting)
+        {
+            EvaluateExisting();
+        }
+    }
+
+    /// <summary>
+    /// Evaluates the current tag snapshot. Hosts that must subscribe to
+    /// <see cref="AlarmChanged"/> before the startup sweep call this after wiring recorders.
+    /// </summary>
+    public void EvaluateExisting()
+    {
+        foreach (var snapshot in _tagStore.Snapshot())
         {
             Evaluate(snapshot);
         }

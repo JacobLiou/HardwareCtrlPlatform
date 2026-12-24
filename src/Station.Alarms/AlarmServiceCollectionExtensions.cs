@@ -35,17 +35,32 @@ public static class AlarmServiceCollectionExtensions
             store.LoadRecentHistory();
             return store;
         });
-        services.TryAddSingleton<IAlarmEngine>(sp =>
+        // Build engine + recorder together. Resolving AlarmHistoryRecorder from the IAlarmEngine
+        // factory deadlocks: the recorder constructor asks for IAlarmEngine again, and the
+        // re-entrant factory never returns (WPF startup then never reaches MainWindow.Show).
+        services.TryAddSingleton(sp =>
         {
-            // Recorder first: it must subscribe before the engine's initial tag sweep,
-            // so startup-triggered alarms land in history too.
-            _ = sp.GetRequiredService<AlarmHistoryRecorder>();
+            var store = sp.GetRequiredService<IAlarmHistoryStore>();
             var options = sp.GetRequiredService<IOptions<AlarmPlatformOptions>>().Value;
-            var tagStore = sp.GetRequiredService<Device.Contracts.Tags.ITagStore>();
-            return new AlarmEngine(tagStore, options.ToDefinitions(), sp.GetService<ILogger<AlarmEngine>>());
+            var tagStore = sp.GetRequiredService<ITagStore>();
+            var engine = new AlarmEngine(
+                tagStore,
+                options.ToDefinitions(),
+                sp.GetService<ILogger<AlarmEngine>>(),
+                evaluateExisting: false);
+            var recorder = new AlarmHistoryRecorder(
+                engine,
+                store,
+                sp.GetService<ILogger<AlarmHistoryRecorder>>());
+            engine.EvaluateExisting();
+            return new AlarmPlatformRuntime(engine, recorder);
         });
-        services.AddSingleton<AlarmHistoryRecorder>();
-        services.TryAddSingleton<IWorkflowInterlock, NoActiveAlarmsInterlock>();
+        services.TryAddSingleton<IAlarmEngine>(sp => sp.GetRequiredService<AlarmPlatformRuntime>().Engine);
+        services.TryAddSingleton(sp => sp.GetRequiredService<AlarmPlatformRuntime>().Recorder);
+        services.AddSingleton<IWorkflowInterlock, NoActiveAlarmsInterlock>();
         return services;
     }
 }
+
+/// <summary>Engine and history recorder created as one graph so startup sweeps are recorded.</summary>
+internal sealed record AlarmPlatformRuntime(AlarmEngine Engine, AlarmHistoryRecorder Recorder);
