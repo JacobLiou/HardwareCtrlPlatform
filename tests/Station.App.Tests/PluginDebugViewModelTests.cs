@@ -130,6 +130,37 @@ public sealed class PluginDebugViewModelTests
         Assert.Equal("1551", property.ValueText);
     }
 
+    [Fact]
+    public async Task DynamicModel_UdlStubPowerMeterUsesSamePanel()
+    {
+        var previous = Environment.GetEnvironmentVariable("UDL_BACKEND");
+        Environment.SetEnvironmentVariable("UDL_BACKEND", "stub");
+        try
+        {
+            await using var host = await StartHostAsync("udl.optical", "PM-UDL");
+            using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+            await viewModel.ConnectCommand.ExecuteAsync(null);
+            viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "power.read");
+            await viewModel.ExecuteCommand.ExecuteAsync(null);
+            Assert.Equal("Succeeded", viewModel.StatusText);
+            Assert.Contains("-10", viewModel.OutputText);
+
+            viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "wavelength.set");
+            viewModel.Arguments[0].Value = "1551";
+            await viewModel.ExecuteCommand.ExecuteAsync(null);
+            Assert.Equal("Succeeded", viewModel.StatusText);
+
+            var property = viewModel.Properties.Single(item => item.Descriptor.Id == "wavelength.setting");
+            await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+            Assert.Equal("1551", property.ValueText);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("UDL_BACKEND", previous);
+        }
+    }
+
     private static async Task<PluginRuntimeHost> StartHostAsync(
         string driverId = "simulator.power-meter",
         string instanceId = "PM-01")

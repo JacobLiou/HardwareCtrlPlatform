@@ -35,7 +35,7 @@ public sealed class InlinePowerMeterPackageTests
         var catalog = new DriverPackageCatalog();
         catalog.Scan(Path.Combine(FindRepositoryRoot(), "drivers"));
 
-        Assert.Equal(4, catalog.Count);
+        Assert.Equal(5, catalog.Count);
         Assert.NotNull(catalog.GetRequired("native.inline-power-meter", "1.0.0"));
     }
 

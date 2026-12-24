@@ -33,7 +33,7 @@ public sealed class RemainingPackageTests
         var catalog = new DriverPackageCatalog();
         catalog.Scan(Path.Combine(FindRepositoryRoot(), "drivers"));
 
-        Assert.Equal(4, catalog.Count);
+        Assert.Equal(5, catalog.Count);
         Assert.NotNull(catalog.GetRequired("simulator.power-meter", "1.0.0"));
         Assert.NotNull(catalog.GetRequired("simulator.laser-source", "1.0.0"));
         Assert.NotNull(catalog.GetRequired("simulator.optical-switch", "1.0.0"));

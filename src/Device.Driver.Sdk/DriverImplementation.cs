@@ -37,7 +37,8 @@ public sealed record SdkDriverInstance(
     string DriverVersion,
     string ResourceKey,
     IReadOnlyDictionary<string, JsonElement?>? ConnectionValues = null,
-    IReadOnlyDictionary<string, string>? SecretReferences = null);
+    IReadOnlyDictionary<string, string>? SecretReferences = null,
+    string? DeviceModel = null);
 
 public interface IDriverImplementation
 {

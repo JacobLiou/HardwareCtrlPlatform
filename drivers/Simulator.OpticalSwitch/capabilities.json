@@ -33,7 +33,7 @@
       "sideEffect": "readOnly",
       "retrySafety": "allowed",
       "supportsCancellation": true,
-      "suggestedTimeoutMs": 1000
+      "suggestedTimeoutMs": 5000
     },
     {
       "id": "path.switch",
@@ -75,7 +75,7 @@
       "sideEffect": "stateChange",
       "retrySafety": "notAllowed",
       "supportsCancellation": true,
-      "suggestedTimeoutMs": 1000
+      "suggestedTimeoutMs": 5000
     }
   ],
   "properties": [

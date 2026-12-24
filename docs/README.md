@@ -46,6 +46,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Dynamic Driver Debug v0.1](spec/Dynamic-Driver-Debug-v0.1.md) | 可见 Plugin Debug Tab、动态参数、Property/Event 与真实启动证据 |
 | [Remaining Simulator Packages v0.1](spec/Remaining-Simulator-Packages-v0.1.md) | Laser/OpticalSwitch 全量迁移、不同 Schema 与故障恢复 |
 | [Native Inline Power Meter v0.1](spec/Native-Inline-Power-Meter-v0.1.md) | Native 独立包、生命周期与内联协议证据边界 |
+| [UDL Optical Driver v0.1](spec/Udl-Optical-Driver-v0.1.md) | x86 UDL 包、COM/stub 证据与真机 Blocked 状态 |
 
 ## 当前设计与工程指南
 

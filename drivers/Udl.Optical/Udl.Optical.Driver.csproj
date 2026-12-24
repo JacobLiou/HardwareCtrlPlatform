@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Udl.Optical.Driver</RootNamespace>
+    <AssemblyName>Udl.Optical.Driver</AssemblyName>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Device.Driver.Sdk\Device.Driver.Sdk.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UDL2_ServerLib">
+      <HintPath>lib\Interop.UDL2_ServerLib.dll</HintPath>
+      <EmbedInteropTypes>True</EmbedInteropTypes>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

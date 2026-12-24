@@ -52,7 +52,9 @@ public sealed class DriverHostIntegrationTests
         Assert.True((await endpoint.ConnectAsync(instance, timeout.Token)).Success);
 
         var pending = endpoint.InvokeAsync(CreateRequest(), instance, timeout.Token);
-        await Task.Delay(100, timeout.Token);
+        await WaitUntilAsync(
+            () => supervisor.StandardOutput.Contains("INVOKE_START", StringComparison.Ordinal),
+            TimeSpan.FromSeconds(3));
         supervisor.Kill();
         var result = await pending.WaitAsync(timeout.Token);
 
@@ -61,6 +63,20 @@ public sealed class DriverHostIntegrationTests
 
         var health = await endpoint.GetHealthAsync(instance, timeout.Token);
         Assert.False(health.IsHealthy);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout)
+    {
+        var started = DateTimeOffset.UtcNow;
+        while (!condition())
+        {
+            if (DateTimeOffset.UtcNow - started > timeout)
+            {
+                throw new TimeoutException("The test driver did not report invocation start before timeout.");
+            }
+
+            await Task.Delay(20);
+        }
     }
 
     private static DriverHostStartInfo CreateStartInfo(int delayMs = 0)

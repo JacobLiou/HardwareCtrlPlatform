@@ -1,0 +1,15 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "udl.optical",
+  "driverVersion": "1.0.0",
+  "displayName": "UDL Optical Devices",
+  "runtime": "dotnet8",
+  "architecture": "x86",
+  "entryPoint": "Udl.Optical.Driver",
+  "deviceModels": [
+    "OpticalPowerMeter",
+    "LaserSource",
+    "OpticalSwitch"
+  ],
+  "capabilitiesFile": "capabilities.json"
+}

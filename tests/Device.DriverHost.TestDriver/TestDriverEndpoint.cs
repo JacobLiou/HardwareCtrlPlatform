@@ -35,6 +35,7 @@ public sealed class TestDriverEndpoint : IDriverEndpoint
         CancellationToken cancellationToken)
     {
         var started = DateTimeOffset.UtcNow;
+        Console.WriteLine($"INVOKE_START {request.ActionId}");
         if (_delayMs > 0)
         {
             await Task.Delay(_delayMs, CancellationToken.None);

@@ -1,0 +1,383 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "udl.optical",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "health.read",
+      "displayName": "Read UDL device health",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "isHealthy": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "checkedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "isHealthy",
+          "checkedAt"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    },
+    {
+      "id": "power.read",
+      "displayName": "Read UDL optical power",
+      "input": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string",
+            "enumValues": [
+              "dBm"
+            ]
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    },
+    {
+      "id": "wavelength.set",
+      "displayName": "Set UDL wavelength",
+      "input": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          }
+        },
+        "required": [
+          "wavelengthNm"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    },
+    {
+      "id": "output.set",
+      "displayName": "Set UDL laser output",
+      "input": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    },
+    {
+      "id": "path.switch",
+      "displayName": "Switch UDL optical path",
+      "input": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    },
+    {
+      "id": "state.read",
+      "displayName": "Read UDL laser or switch state",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          },
+          "outputEnabled": {
+            "type": "boolean"
+          },
+          "inputPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 5000
+    }
+  ],
+  "properties": [
+    {
+      "id": "health.current",
+      "displayName": "Current UDL health",
+      "value": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "isHealthy": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "checkedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "isHealthy",
+          "checkedAt"
+        ]
+      },
+      "access": "read",
+      "subscribable": true,
+      "read": {
+        "actionId": "health.read"
+      }
+    },
+    {
+      "id": "power.reading",
+      "displayName": "Current UDL optical power",
+      "value": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "unit": "dBm"
+      },
+      "access": "read",
+      "subscribable": false,
+      "recommendedPollMs": 500,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        }
+      }
+    },
+    {
+      "id": "wavelength.setting",
+      "displayName": "UDL wavelength setting",
+      "value": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true,
+        "unit": "nm"
+      },
+      "access": "readWrite",
+      "subscribable": false,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        },
+        "valuePath": "wavelengthNm"
+      },
+      "write": {
+        "actionId": "wavelength.set",
+        "valuePath": "wavelengthNm"
+      }
+    },
+    {
+      "id": "wavelength.current",
+      "displayName": "Current UDL laser wavelength",
+      "value": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true,
+        "unit": "nm"
+      },
+      "access": "read",
+      "subscribable": false,
+      "read": {
+        "actionId": "state.read",
+        "valuePath": "wavelengthNm"
+      }
+    },
+    {
+      "id": "output.current",
+      "displayName": "Current UDL laser output state",
+      "value": {
+        "type": "boolean"
+      },
+      "access": "read",
+      "subscribable": false,
+      "read": {
+        "actionId": "state.read",
+        "valuePath": "outputEnabled"
+      }
+    },
+    {
+      "id": "path.current",
+      "displayName": "Current UDL optical path",
+      "value": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "access": "read",
+      "subscribable": true,
+      "read": {
+        "actionId": "state.read"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "health.changed",
+      "displayName": "UDL device health changed",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enumValues": [
+              "online",
+              "offline",
+              "fault"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      }
+    }
+  ]
+}

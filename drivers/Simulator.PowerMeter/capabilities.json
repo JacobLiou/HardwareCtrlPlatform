@@ -50,7 +50,7 @@
       "sideEffect": "readOnly",
       "retrySafety": "allowed",
       "supportsCancellation": true,
-      "suggestedTimeoutMs": 1000
+      "suggestedTimeoutMs": 5000
     },
     {
       "id": "wavelength.set",
@@ -77,7 +77,7 @@
       "sideEffect": "stateChange",
       "retrySafety": "notAllowed",
       "supportsCancellation": true,
-      "suggestedTimeoutMs": 1000
+      "suggestedTimeoutMs": 5000
     }
   ],
   "properties": [

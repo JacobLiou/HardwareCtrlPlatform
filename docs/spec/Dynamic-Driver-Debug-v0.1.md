@@ -79,4 +79,4 @@ Property 不新增设备专用协议，而是复用 Generic Invoker 的 Action �
 - 当前只接入一个实例的调试视图，多实例/工位编排由后续任务实现
 - 当前没有可视拖拽 Flow 编辑器
 - Secret 动态表单由 TASK-023 的凭据体系完善
-- Laser Source 和 Optical Switch 已在 TASK-011 完成迁移，Native Inline 已在 TASK-012 完成迁移；当前调试台支持三类 Simulator 和 Native Inline 示例
+- Laser Source 和 Optical Switch 已在 TASK-011 完成迁移，Native Inline 已在 TASK-012 完成迁移；当前调试台支持三类 Simulator、Native Inline 和 UDL stub 包（真实 UDL 验收仍 Blocked）
