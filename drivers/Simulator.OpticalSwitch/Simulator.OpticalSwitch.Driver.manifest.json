@@ -1,0 +1,13 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.optical-switch",
+  "driverVersion": "1.0.0",
+  "displayName": "Simulated Optical Switch",
+  "runtime": "dotnet8",
+  "architecture": "anycpu",
+  "entryPoint": "Simulator.OpticalSwitch.Driver",
+  "deviceModels": [
+    "OpticalSwitch"
+  ],
+  "capabilitiesFile": "capabilities.json"
+}

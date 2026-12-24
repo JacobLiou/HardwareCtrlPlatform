@@ -1,0 +1,13 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.laser-source",
+  "driverVersion": "1.0.0",
+  "displayName": "Simulated Laser Source",
+  "runtime": "dotnet8",
+  "architecture": "anycpu",
+  "entryPoint": "Simulator.LaserSource.Driver",
+  "deviceModels": [
+    "LaserSource"
+  ],
+  "capabilitiesFile": "capabilities.json"
+}

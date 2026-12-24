@@ -44,6 +44,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Driver Host and IPC v0.1](spec/Driver-Host-IPC-v0.1.md) | 独立进程、Named Pipes、Heartbeat 与崩溃语义 |
 | [First Simulator Package v0.1](spec/First-Simulator-Package-v0.1.md) | 公开 SDK、独立 Simulator 包与全链路故障验证 |
 | [Dynamic Driver Debug v0.1](spec/Dynamic-Driver-Debug-v0.1.md) | 可见 Plugin Debug Tab、动态参数、Property/Event 与真实启动证据 |
+| [Remaining Simulator Packages v0.1](spec/Remaining-Simulator-Packages-v0.1.md) | Laser/OpticalSwitch 全量迁移、不同 Schema 与故障恢复 |
 
 ## 当前设计与工程指南
 

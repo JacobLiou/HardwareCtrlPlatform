@@ -1,0 +1,142 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.laser-source",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "state.read",
+      "displayName": "Read laser state",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          },
+          "outputEnabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wavelengthNm",
+          "outputEnabled"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    },
+    {
+      "id": "wavelength.set",
+      "displayName": "Set laser wavelength",
+      "input": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          }
+        },
+        "required": [
+          "wavelengthNm"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    },
+    {
+      "id": "output.set",
+      "displayName": "Set laser output",
+      "input": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    }
+  ],
+  "properties": [
+    {
+      "id": "wavelength.current",
+      "displayName": "Current laser wavelength",
+      "value": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true,
+        "unit": "nm"
+      },
+      "access": "read",
+      "subscribable": false,
+      "read": {
+        "actionId": "state.read",
+        "valuePath": "wavelengthNm"
+      }
+    },
+    {
+      "id": "output.current",
+      "displayName": "Current laser output state",
+      "value": {
+        "type": "boolean"
+      },
+      "access": "read",
+      "subscribable": false,
+      "read": {
+        "actionId": "state.read",
+        "valuePath": "outputEnabled"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "health.changed",
+      "displayName": "Simulator health changed",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enumValues": [
+              "online",
+              "offline",
+              "fault"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      }
+    }
+  ]
+}

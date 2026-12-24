@@ -79,4 +79,4 @@ Property 不新增设备专用协议，而是复用 Generic Invoker 的 Action �
 - 当前只接入一个实例的调试视图，多实例/工位编排由后续任务实现
 - 当前没有可视拖拽 Flow 编辑器
 - Secret 动态表单由 TASK-023 的凭据体系完善
-- 其余 Simulator 迁移由 TASK-011 完成
+- Laser Source 和 Optical Switch 已在 TASK-011 完成迁移，当前调试台支持三类 Simulator

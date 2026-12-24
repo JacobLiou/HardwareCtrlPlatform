@@ -76,6 +76,6 @@ JSON 标准数值不能表示 NaN，因此 CorruptReading 明确返回 DriverErr
 
 ## 5. 当前边界
 
-- 当前只迁移 Power Meter；Laser 和 Optical Switch 在 TASK-011
+- 三类 Simulator 已全部迁移；其余包见 [Remaining Simulator Packages v0.1](Remaining-Simulator-Packages-v0.1.md)
 - 动态调试 UI 由 TASK-010 实现
 - Property/Event 到统一 Tag/Alarm 的桥接由 TASK-014 实现

@@ -1,0 +1,131 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.optical-switch",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "state.read",
+      "displayName": "Read switch path",
+      "input": {
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    },
+    {
+      "id": "path.switch",
+      "displayName": "Switch optical path",
+      "input": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    }
+  ],
+  "properties": [
+    {
+      "id": "path.current",
+      "displayName": "Current optical path",
+      "value": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "access": "read",
+      "subscribable": true,
+      "read": {
+        "actionId": "state.read"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "health.changed",
+      "displayName": "Simulator health changed",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enumValues": [
+              "online",
+              "offline",
+              "fault"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      }
+    }
+  ]
+}

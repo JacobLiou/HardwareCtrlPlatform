@@ -1,4 +1,5 @@
 using System.IO;
+using Device.Plugin.Contracts;
 using Microsoft.Extensions.Configuration;
 using Station.App.Plugin;
 using Station.App.ViewModels;
@@ -67,16 +68,55 @@ public sealed class PluginDebugViewModelTests
         viewModel.StopEventsCommand.Execute(null);
     }
 
-    private static async Task<PluginRuntimeHost> StartHostAsync()
+    [Fact]
+    public async Task DynamicModel_LaserSourceSupportsBooleanAndNumericArguments()
     {
-        var packageRoot = Path.Combine(FindRepositoryRoot(), "drivers", "Simulator.PowerMeter");
+        await using var host = await StartHostAsync("simulator.laser-source", "TLS-01");
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+        viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "output.set");
+        var enabled = Assert.Single(viewModel.Arguments);
+        Assert.Equal("enabled", enabled.Name);
+        Assert.Equal(SchemaType.Boolean, enabled.Schema.Type);
+        enabled.Value = "true";
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal("Succeeded", viewModel.StatusText);
+        var property = viewModel.Properties.Single(item => item.Descriptor.Id == "output.current");
+        await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+        Assert.Equal("true", property.ValueText);
+    }
+
+    [Fact]
+    public async Task DynamicModel_OpticalSwitchBuildsTwoPortArguments()
+    {
+        await using var host = await StartHostAsync("simulator.optical-switch", "OSW-01");
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+        viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "path.switch");
+        Assert.Equal(2, viewModel.Arguments.Count);
+        viewModel.Arguments[0].Value = "1";
+        viewModel.Arguments[1].Value = "2";
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+
+        Assert.Equal("Succeeded", viewModel.StatusText);
+        var property = viewModel.Properties.Single(item => item.Descriptor.Id == "path.current");
+        await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+        Assert.Contains("2", property.ValueText);
+    }
+
+    private static async Task<PluginRuntimeHost> StartHostAsync(
+        string driverId = "simulator.power-meter",
+        string instanceId = "PM-01")
+    {
+        var packageRoot = Path.Combine(FindRepositoryRoot(), "drivers");
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Plugin:PackageRoot"] = packageRoot,
-                ["Plugin:DriverId"] = "simulator.power-meter",
+                ["Plugin:DriverId"] = driverId,
                 ["Plugin:DriverVersion"] = "1.0.0",
-                ["Plugin:InstanceId"] = "PM-01",
+                ["Plugin:InstanceId"] = instanceId,
                 ["Plugin:StartupTimeoutMs"] = "5000",
                 ["Plugin:HeartbeatIntervalMs"] = "100"
             })
