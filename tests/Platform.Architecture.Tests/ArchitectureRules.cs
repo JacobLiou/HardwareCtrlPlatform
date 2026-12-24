@@ -31,14 +31,16 @@ internal static class ArchitectureRules
 
         var isFlow = projectName.StartsWith("Station.Flow.", StringComparison.OrdinalIgnoreCase);
         var isPlugin = projectName.StartsWith("Device.Plugin.", StringComparison.OrdinalIgnoreCase);
-        if (!isFlow && !isPlugin)
+        var isDriverHost = projectName.Equals("Device.DriverHost", StringComparison.OrdinalIgnoreCase);
+        if (!isFlow && !isPlugin && !isDriverHost)
         {
             return [];
         }
 
         return referenceNames
             .Where(name => ForbiddenPluginReferences.Contains(name) ||
-                (isFlow && name.Equals("Device.DriverHost", StringComparison.OrdinalIgnoreCase)))
+                (isFlow && name.Equals("Device.DriverHost", StringComparison.OrdinalIgnoreCase)) ||
+                (isDriverHost && name.StartsWith("Station.", StringComparison.OrdinalIgnoreCase)))
             .Select(name => $"{projectName} must not reference {name}.")
             .ToArray();
     }

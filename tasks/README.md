@@ -19,7 +19,7 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 | [TASK-005](TASK-005-package-instance-catalog.md) | Completed | Driver Package 与 Device Instance 目录 | 实例可管理 |
 | [TASK-006](TASK-006-resource-scheduling-audit.md) | Completed | ResourceScheduler、结果语义与 Audit | 调用可约束 |
 | [TASK-007](TASK-007-generic-invoker.md) | Completed | Generic Invoker 与 Conformance Kit | 调用主路径统一 |
-| [TASK-008](TASK-008-driver-host-ipc.md) | Pending | Driver Host 与本机 IPC | 外部进程可运行 |
+| [TASK-008](TASK-008-driver-host-ipc.md) | Completed | Driver Host 与本机 IPC | 外部进程可运行 |
 
 ## Phase B — 驱动全量迁移与单驱动调试
 

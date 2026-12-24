@@ -7,3 +7,4 @@ ADR 保存长期有效的决策、原因和影响，不复制完整 PRD 或架�
 | [ADR-001](ADR-001-descriptive-device-capabilities.md) | Accepted | 设备能力使用描述契约，不依赖设备专属代码接口 |
 | [ADR-002](ADR-002-full-driver-migration.md) | Accepted | UDL/Native/Simulator 全量直迁，不设置 Legacy Driver Adapter |
 | [ADR-003](ADR-003-ai-native-repository.md) | Accepted | 采用 AI Native 工程知识组织与验证闭环 |
+| [ADR-004](ADR-004-named-pipe-driver-ipc.md) | Accepted | 首版 Driver Host 使用 Named Pipes 与长度前缀 JSON |

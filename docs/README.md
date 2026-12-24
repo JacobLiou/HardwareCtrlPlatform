@@ -41,6 +41,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Package and Instance Catalog v0.1](spec/Package-And-Instance-Catalog-v0.1.md) | 包发现、描述哈希、实例、Alias 与脱敏快照 |
 | [Resource Scheduling and Audit v0.1](spec/Resource-Scheduling-And-Audit-v0.1.md) | Resource Lease、RetryGuard 与脱敏 Audit |
 | [Generic Invoker and Conformance v0.1](spec/Generic-Invoker-And-Conformance-v0.1.md) | 统一调用、结果语义与驱动 Conformance Kit |
+| [Driver Host and IPC v0.1](spec/Driver-Host-IPC-v0.1.md) | 独立进程、Named Pipes、Heartbeat 与崩溃语义 |
 
 ## 当前设计与工程指南
 

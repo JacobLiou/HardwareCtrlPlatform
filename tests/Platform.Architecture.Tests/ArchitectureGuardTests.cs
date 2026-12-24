@@ -18,6 +18,9 @@ public sealed class ArchitectureGuardTests
         Assert.NotEmpty(ArchitectureRules.FindForbiddenReferences(
             "Device.Plugin.Contracts",
             ["..\\Station.Workflow\\Station.Workflow.csproj"]));
+        Assert.NotEmpty(ArchitectureRules.FindForbiddenReferences(
+            "Device.DriverHost",
+            ["..\\Station.App\\Station.App.csproj"]));
     }
 
     [Fact]

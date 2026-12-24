@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Device.DriverHost.TestDriver</RootNamespace>
+    <AssemblyName>Device.DriverHost.TestDriver</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
+    <ProjectReference Include="..\..\src\Device.DriverHost\Device.DriverHost.csproj" />
+  </ItemGroup>
+</Project>

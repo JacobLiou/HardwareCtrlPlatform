@@ -1,6 +1,6 @@
 # TASK-008：Driver Host 与本机 IPC
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-007
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)、[ADR-002](../decisions/ADR-002-full-driver-migration.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.DriverHost.Tests/Device.DriverHost.Tests.csproj --nologo
+    PASS — 4 tests：协议帧、真实外部进程生命周期/调用/事件、调用中途崩溃
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 202 local links in 74 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors（首次文件占用重试后单独重跑确认）
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 262 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`Device.DriverHost`、`NamedPipeDriverHost`、`RemoteDriverEndpoint`、`DriverHostSupervisor`、真实 x86 `Device.DriverHost.TestDriver`、ADR-004 与 `Driver-Host-IPC-v0.1.md`。普通请求一连接一响应，事件独立长连接，部分帧写入后也按可能已派发处理。

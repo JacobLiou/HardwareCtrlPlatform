@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Device.DriverHost</RootNamespace>
+    <AssemblyName>Device.DriverHost</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+    <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
+  </ItemGroup>
+</Project>
