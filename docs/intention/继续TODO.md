@@ -1,3 +1,9 @@
+# 历史演进与后续思考
+
+> 权威边界：本文记录早期平台演进路线和已完成阶段，不是当前目标架构契约。新目标以 `docs/prd/PM产品规划.md`、`docs/architecture/架构设计.md` 和 `decisions/` 为准。
+
+---
+
 ## 可继续加深的 10 个维度
 
 ### 1. 设备运行时（Device Runtime）— 优先加深
@@ -64,9 +70,9 @@
 
 ### 10. 可观测与运维
 
-- 结构化日志、运行 ID、性能计数（步耗时、设备 RT）→ **P9 已落地文件日志**（`Station.Observability`，见 docs/Observability.md）
+- 结构化日志、运行 ID、性能计数（步耗时、设备 RT）→ **P9 已落地文件日志**（`Station.Observability`，见 docs/spec/Observability.md）
 - 健康仪表板（全设备 Health 一览）
-- 现场排障包（配置快照 + 最近 N 条命令）→ 命令审计已进日志，排障包约定见 docs/Observability.md
+- 现场排障包（配置快照 + 最近 N 条命令）→ 命令审计已进日志，排障包约定见 docs/spec/Observability.md
 
 ---
 
@@ -74,13 +80,13 @@
 
 ```
 P3  Tag 上下行 + 周期采集（数据面）          ✔ 完成
-P4  Workflow Step 模型 + 步骤 UI 绑定       ✔ 完成（轨迹/互锁，见 docs/Workflow-Trace-And-Session.md）
+P4  Workflow Step 模型 + 步骤 UI 绑定       ✔ 完成（轨迹/互锁，见 docs/spec/Workflow-Trace-And-Session.md）
 P5  Session 本地落盘（追溯最小集）          ✔ 完成（pending/uploaded + SessionRecorder）
 P6  Shell 控件库 + Debug 自动刷新/趋势      ✔ 完成（Station.Shell + TrendChart + 批量写）
-P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.Alarms + NoActiveAlarmsInterlock，见 docs/Alarm-System.md）
-P8  出站适配 + 工程化模板                   ✔ 完成（IUploadGateway 幂等补传 + New-Station/Publish-Station/CI，见 docs/Engineering.md）
-P9  文件日志 + 关键事件落盘（可观测）        ✔ 完成（Station.Observability 滚动文件 + Workflow/Alarm/Session/命令审计接线，见 docs/Observability.md）
-P10 报警历史 + 屏蔽（shelving）+ 频次统计     ✔ 完成（AlarmEvent JSONL 历史 + TryShelve/到期惰性恢复 + Top-N 统计 UI，见 docs/Alarm-System.md）
+P7  报警/互锁体系（定义/确认/锁存）          ✔ 完成（Station.Alarms + NoActiveAlarmsInterlock，见 docs/spec/Alarm-System.md）
+P8  出站适配 + 工程化模板                   ✔ 完成（IUploadGateway 幂等补传 + New-Station/Publish-Station/CI，见 docs/design/Engineering.md）
+P9  文件日志 + 关键事件落盘（可观测）        ✔ 完成（Station.Observability 滚动文件 + Workflow/Alarm/Session/命令审计接线，见 docs/spec/Observability.md）
+P10 报警历史 + 屏蔽（shelving）+ 频次统计     ✔ 完成（AlarmEvent JSONL 历史 + TryShelve/到期惰性恢复 + Top-N 统计 UI，见 docs/spec/Alarm-System.md）
 P11 配置启动校验（fail-fast）+ 热加载边界     ✔ 完成（Tag→Device / Alarm→Tag 交叉引用聚合校验，Add* 即抛；reloadOnChange 关闭 = 配置冻结）
 P12 Session 历史 Tab（现场回看）             ✔ 完成（ISessionHistoryStore：pending + uploaded 合并、最新在前；App Sessions Tab 展示步骤/测量明细，保存/上传后自动刷新）
 P13 SQLite Session 存储                     ✔ 完成（Session:Store = Json | Sqlite，模板默认 sessions.db；ImportPendingJsonFrom 一次性幂等导入旧 pending JSON）

@@ -12,4 +12,4 @@ dotnet build HardwareCtrlTool.sln
 dotnet test HardwareCtrlTool.sln --filter "FullyQualifiedName~Device."
 ```
 
-Catalog: `docs/Device-Capability-Catalog.md`.
+Catalog: `docs/spec/Device-Capability-Catalog.md`.

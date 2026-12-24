@@ -1,7 +1,7 @@
 # Workflow Trace & Session Persistence (P5)
 
 运行轨迹可观测 + 互锁 + Session 本地落盘。让一次 Run 从「黑盒任务」变成
-「有步骤、有耗时、有判定、可追溯的记录」。对应 `继续TODO.md` 的 P4（Workflow Step 模型 +
+「有步骤、有耗时、有判定、可追溯的记录」。对应 `docs/intention/继续TODO.md` 的 P4（Workflow Step 模型 +
 步骤 UI 绑定）与 P5（Session 本地落盘最小集）。
 
 ## 运行轨迹（Station.Workflow）
@@ -117,4 +117,4 @@ Station.Session -> Station.Workflow(仅引用轨迹类型，不依赖设备面)
 ## 刻意不做（后续增量）
 
 - 上传网关实现（`IUploadGateway`）、SQLite 存储、Recipe 外置校验 —— 等有真实对接需求。
-- 报警/锁存体系 —— 下一优先级（见 `继续TODO.md` P7）。
+- 报警/锁存体系 —— 下一优先级（见 `docs/intention/继续TODO.md` P7）。

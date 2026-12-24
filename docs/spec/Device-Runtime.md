@@ -53,4 +53,4 @@ Applied via `SimulatorFaultInjector` on `SimulatedDeviceBase` from `CompositeDri
 
 ## Scope note (P3)
 
-This round deepens runtime only — **no new business capabilities** (power supply, temp, serial meters, Tag bus, MES). See `docs/Device-Capability-Catalog.md` for capability extension guidance.
+This round deepens runtime only — **no new business capabilities** (power supply, temp, serial meters, Tag bus, MES). See `docs/spec/Device-Capability-Catalog.md` for capability extension guidance.

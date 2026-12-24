@@ -7,3 +7,12 @@ TestResults/
 *.suo
 runtime-data/
 publish/
+
+# Personal Agent configuration
+AGENTS.local.md
+.devin/config.local.json
+.devin/mcp_config.local.json
+
+# Local Agent runtime context (keep only the guidance README)
+.agent/*
+!.agent/README.md

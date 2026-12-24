@@ -26,4 +26,4 @@ Hsl-style capability debug tab inside `Station.App` (**Devices**).
 dotnet run --project src/Station.App/Station.App.csproj -p:PlatformTarget=x86
 ```
 
-See also `docs/Device-Runtime.md`, `docs/Tag-Data-Plane.md`.
+See also `docs/spec/Device-Runtime.md`, `docs/spec/Tag-Data-Plane.md`.

@@ -103,14 +103,14 @@ It is intentionally free of product station business logic.
 
 ## Docs
 
-- `docs/Device-Capability-Catalog.md`
-- `docs/Device-Runtime.md`
-- `docs/Tag-Data-Plane.md`
-- `docs/Workflow-Trace-And-Session.md`
-- `docs/Alarm-System.md`
-- `docs/Observability.md`
-- `docs/Engineering.md`
-- `docs/UDL-Device-Platform-README.md`
-- `docs/Error-Code-Catalog.md`
-- `docs/Adding-Native-Driver.md`
-- `docs/Device-Debug-Console.md`
+- [Device Capability Catalog](../spec/Device-Capability-Catalog.md)
+- [Device Runtime](../spec/Device-Runtime.md)
+- [Tag Data Plane](../spec/Tag-Data-Plane.md)
+- [Workflow Trace and Session](../spec/Workflow-Trace-And-Session.md)
+- [Alarm System](../spec/Alarm-System.md)
+- [Observability](../spec/Observability.md)
+- [Engineering](../design/Engineering.md)
+- [UDL Device Platform](../design/UDL-Device-Platform-README.md)
+- [Error Code Catalog](../spec/Error-Code-Catalog.md)
+- [Adding Native Driver](../design/Adding-Native-Driver.md)
+- [Device Debug Console](../design/Device-Debug-Console.md)

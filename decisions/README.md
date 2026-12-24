@@ -1,0 +1,9 @@
+# Architecture Decision Records
+
+ADR 保存长期有效的决策、原因和影响，不复制完整 PRD 或架构正文。新决策使用递增编号；已接受决策如需改变，应新增 ADR 替代，而不是抹掉历史。
+
+| ADR | 状态 | 决策 |
+|---|---|---|
+| [ADR-001](ADR-001-descriptive-device-capabilities.md) | Accepted | 设备能力使用描述契约，不依赖设备专属代码接口 |
+| [ADR-002](ADR-002-full-driver-migration.md) | Accepted | UDL/Native/Simulator 全量直迁，不设置 Legacy Driver Adapter |
+| [ADR-003](ADR-003-ai-native-repository.md) | Accepted | 采用 AI Native 工程知识组织与验证闭环 |

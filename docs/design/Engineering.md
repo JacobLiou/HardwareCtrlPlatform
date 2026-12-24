@@ -55,12 +55,12 @@ tests/                每个项目对应测试
 publish/<Station>/    发布输出（git 忽略）
 sessions/pending|uploaded   本地 Session 落盘（运行时生成）
 uploads/              FileUploadGateway 目标目录（模拟远端）
-logs/                 滚动文件日志（station-yyyyMMdd.log，见 docs/Observability.md）
+logs/                 滚动文件日志（station-yyyyMMdd.log，见 docs/spec/Observability.md）
 ```
 
 ## 出站适配（Upload）
 
-见 `docs/Workflow-Trace-And-Session.md` 的 Session 章节与本文补充：
+见 `docs/spec/Workflow-Trace-And-Session.md` 的 Session 章节与本文补充：
 
 ```text
 SessionRecorder → SessionStore（Json 文件 / SQLite）──► SessionUploadDispatcher（后台，每 IntervalSeconds 一轮）
