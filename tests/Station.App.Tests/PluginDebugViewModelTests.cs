@@ -105,6 +105,31 @@ public sealed class PluginDebugViewModelTests
         Assert.Contains("2", property.ValueText);
     }
 
+    [Fact]
+    public async Task DynamicModel_NativeInlineDriverUsesSamePanel()
+    {
+        await using var host = await StartHostAsync("native.inline-power-meter", "NATIVE-PM-01");
+        using var viewModel = new PluginDebugViewModel(host, startHeartbeatTimer: false);
+
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        Assert.Equal("Failed", viewModel.StatusText);
+        Assert.Contains("not connected", viewModel.OutputText);
+
+        await viewModel.ConnectCommand.ExecuteAsync(null);
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        Assert.Equal("Succeeded", viewModel.StatusText);
+        Assert.Contains("-11", viewModel.OutputText);
+
+        viewModel.SelectedAction = viewModel.Actions.Single(action => action.Descriptor.Id == "wavelength.set");
+        viewModel.Arguments[0].Value = "1551";
+        await viewModel.ExecuteCommand.ExecuteAsync(null);
+        Assert.Equal("Succeeded", viewModel.StatusText);
+
+        var property = viewModel.Properties.Single(item => item.Descriptor.Id == "wavelength.setting");
+        await viewModel.ReadPropertyCommand.ExecuteAsync(property);
+        Assert.Equal("1551", property.ValueText);
+    }
+
     private static async Task<PluginRuntimeHost> StartHostAsync(
         string driverId = "simulator.power-meter",
         string instanceId = "PM-01")

@@ -1,6 +1,6 @@
 # TASK-012：Native Driver 全量直迁
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase B
 - 依赖：TASK-011
 - 权威上下文：[ADR-002](../decisions/ADR-002-full-driver-migration.md)、[当前 Native 指南](../docs/design/Adding-Native-Driver.md)
@@ -25,4 +25,21 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Native.InlinePowerMeter.Driver.Tests/Native.InlinePowerMeter.Driver.Tests.csproj --nologo
+    PASS — 5 tests：公开依赖、四类包发现、生命周期、非法参数与 Conformance
+[x] dotnet test tests/Station.App.Tests/Station.App.Tests.csproj --nologo
+    PASS — 32 tests，含 Native Inline 动态连接/Action/Property 验证
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 218 local links in 78 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 289 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`drivers/Native.InlinePowerMeter`、独立 Manifest/Capability 与 `Native-Inline-Power-Meter-v0.1.md`。保持初始 Offline、连接/断开/重连、-11 dBm 指纹和波长行为；动态 UI 与 Simulator 共用。明确内联示例不等于真实 Native 硬件验收。

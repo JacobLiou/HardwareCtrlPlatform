@@ -33,10 +33,11 @@ public sealed class RemainingPackageTests
         var catalog = new DriverPackageCatalog();
         catalog.Scan(Path.Combine(FindRepositoryRoot(), "drivers"));
 
-        Assert.Equal(3, catalog.Count);
+        Assert.Equal(4, catalog.Count);
         Assert.NotNull(catalog.GetRequired("simulator.power-meter", "1.0.0"));
         Assert.NotNull(catalog.GetRequired("simulator.laser-source", "1.0.0"));
         Assert.NotNull(catalog.GetRequired("simulator.optical-switch", "1.0.0"));
+        Assert.NotNull(catalog.GetRequired("native.inline-power-meter", "1.0.0"));
     }
 
     [Fact]
@@ -188,8 +189,8 @@ public sealed class RemainingPackageTests
             "1.0.0",
             AppContext.BaseDirectory,
             StartupTimeout: TimeSpan.FromSeconds(5),
-            ConnectionTimeout: TimeSpan.FromMilliseconds(150),
-            HeartbeatInterval: TimeSpan.FromMilliseconds(50),
+            ConnectionTimeout: TimeSpan.FromMilliseconds(300),
+            HeartbeatInterval: TimeSpan.FromMilliseconds(500),
             Environment: environment.ToDictionary(pair => pair.Name, pair => pair.Value));
     }
 

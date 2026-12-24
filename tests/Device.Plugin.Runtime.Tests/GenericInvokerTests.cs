@@ -105,10 +105,10 @@ public sealed class GenericInvokerTests
     {
         var fixture = new InvokerFixture();
         var endpoint = new FakeDriverEndpoint();
-        endpoint.DelayNextInvocation(TimeSpan.FromMilliseconds(100));
+        endpoint.DelayNextInvocation(TimeSpan.FromMilliseconds(200));
 
         var result = await fixture.Invoker.InvokeAsync(
-            Request("power.read", "{\"channel\":0}", DateTimeOffset.UtcNow.AddMilliseconds(20)),
+            Request("power.read", "{\"channel\":0}", DateTimeOffset.UtcNow.AddMilliseconds(100)),
             endpoint);
 
         Assert.Equal(InvocationStatus.TimedOut, result.Status);

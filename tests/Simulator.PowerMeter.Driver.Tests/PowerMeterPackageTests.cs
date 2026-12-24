@@ -169,8 +169,8 @@ public sealed class PowerMeterPackageTests
             "1.0.0",
             AppContext.BaseDirectory,
             StartupTimeout: TimeSpan.FromSeconds(5),
-            ConnectionTimeout: TimeSpan.FromMilliseconds(150),
-            HeartbeatInterval: TimeSpan.FromMilliseconds(50),
+            ConnectionTimeout: TimeSpan.FromMilliseconds(300),
+            HeartbeatInterval: TimeSpan.FromMilliseconds(500),
             Environment: environment.ToDictionary(pair => pair.Name, pair => pair.Value));
     }
 

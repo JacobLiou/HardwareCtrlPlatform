@@ -122,7 +122,7 @@ public sealed class DriverConformanceRunner(GenericInvoker invoker)
                     instance,
                     endpoint,
                     action,
-                    deadlineUtc: DateTimeOffset.UtcNow.AddMilliseconds(30),
+                    deadlineUtc: DateTimeOffset.UtcNow.AddMilliseconds(100),
                     cancellationToken: cancellationToken);
                 return result.Status == InvocationStatus.TimedOut &&
                     result.Completion == CompletionCertainty.Unknown

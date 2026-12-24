@@ -1,0 +1,164 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "native.inline-power-meter",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "power.read",
+      "displayName": "Read inline optical power",
+      "description": "Maps the confirmed CustomInlinePowerMeter inline protocol example, not a real hardware transport.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string",
+            "enumValues": [
+              "dBm"
+            ]
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    },
+    {
+      "id": "wavelength.set",
+      "displayName": "Set inline wavelength",
+      "description": "Maps the confirmed CustomInlinePowerMeter wavelength-setting behavior.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          }
+        },
+        "required": [
+          "wavelengthNm"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    }
+  ],
+  "properties": [
+    {
+      "id": "power.reading",
+      "displayName": "Current inline optical power",
+      "value": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "unit": "dBm"
+      },
+      "access": "read",
+      "subscribable": false,
+      "recommendedPollMs": 500,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        }
+      }
+    },
+    {
+      "id": "wavelength.setting",
+      "displayName": "Inline wavelength setting",
+      "value": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true,
+        "unit": "nm"
+      },
+      "access": "readWrite",
+      "subscribable": false,
+      "read": {
+        "actionId": "power.read",
+        "fixedArguments": {
+          "channel": 0
+        },
+        "valuePath": "wavelengthNm"
+      },
+      "write": {
+        "actionId": "wavelength.set",
+        "valuePath": "wavelengthNm"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "health.changed",
+      "displayName": "Inline driver health changed",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enumValues": [
+              "online",
+              "offline",
+              "fault"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      }
+    }
+  ]
+}

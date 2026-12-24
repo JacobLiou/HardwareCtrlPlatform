@@ -1,0 +1,13 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "native.inline-power-meter",
+  "driverVersion": "1.0.0",
+  "displayName": "Native Inline Power Meter",
+  "runtime": "dotnet8",
+  "architecture": "anycpu",
+  "entryPoint": "Native.InlinePowerMeter.Driver",
+  "deviceModels": [
+    "CustomInlinePowerMeter"
+  ],
+  "capabilitiesFile": "capabilities.json"
+}

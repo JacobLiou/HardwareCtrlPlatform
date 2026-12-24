@@ -28,7 +28,7 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 | [TASK-009](TASK-009-first-simulator-package.md) | Completed | 第一个 Simulator 全链路迁移 | 首个端到端闭环 |
 | [TASK-010](TASK-010-dynamic-driver-debug.md) | Completed | 描述驱动的单驱动调试台 | 调试无固定面板 |
 | [TASK-011](TASK-011-remaining-simulators.md) | Completed | 其余 Simulator 与故障注入迁移 | Simulator 全迁移 |
-| [TASK-012](TASK-012-native-driver-migration.md) | Pending | Native Driver 全量直迁 | Native 新路径 |
+| [TASK-012](TASK-012-native-driver-migration.md) | Completed | Native Driver 全量直迁 | Native 新路径 |
 | [TASK-013](TASK-013-udl-driver-migration.md) | Pending | UDL x86 Driver Package 全量直迁 | UDL 新路径 |
 | [TASK-014](TASK-014-generic-tag-bridge.md) | Pending | Generic Tag Bridge 与 Alarm 复用 | 数据面统一 |
 

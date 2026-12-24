@@ -61,6 +61,6 @@ Power Meter 特有的 `SIMULATOR_CORRUPT_POWER_READING` 仍按 JSON 数值约束
 ## 5. 当前边界
 
 - 三类 Simulator 已全部迁移到独立 Driver Package，无进程内生产特殊通道
-- Native Sample 的直迁由 TASK-012 负责
+- Native Inline 示例已在 TASK-012 完成迁移，见 [Native Inline Power Meter v0.1](Native-Inline-Power-Meter-v0.1.md)
 - UDL x86 真实驱动迁移由 TASK-013 负责
 - Generic Tag/Alarm 数据面由 TASK-014 负责

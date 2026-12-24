@@ -49,6 +49,11 @@ public sealed class NamedPipeDriverHost : IDisposable
                 {
                     await stream.WaitForConnectionAsync(linked.Token).ConfigureAwait(false);
                 }
+                catch (IOException)
+                {
+                    await stream.DisposeAsync().ConfigureAwait(false);
+                    continue;
+                }
                 catch
                 {
                     await stream.DisposeAsync().ConfigureAwait(false);
