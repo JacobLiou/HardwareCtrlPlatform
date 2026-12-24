@@ -1,6 +1,6 @@
 # TASK-009：第一个 Simulator 全链路迁移
 
-- 状态：Pending
+- 状态：In Progress
 - 阶段：Phase B
 - 依赖：TASK-008
 - 权威上下文：[ADR-002](../decisions/ADR-002-full-driver-migration.md)、[目标架构](../docs/architecture/架构设计.md)

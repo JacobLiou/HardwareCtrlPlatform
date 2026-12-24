@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Device.Plugin.Contracts;
 
-namespace Device.DriverHost;
+namespace Device.Driver.Sdk;
 
 public static class DriverWireTransport
 {

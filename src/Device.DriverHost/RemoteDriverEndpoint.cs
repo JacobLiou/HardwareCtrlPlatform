@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Device.Driver.Sdk;
 using Device.Plugin.Contracts;
 using Device.Plugin.Runtime;
 

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO.Pipes;
 using System.Text.Json;
+using Device.Driver.Sdk;
 using Device.Plugin.Contracts;
 using Device.Plugin.Runtime;
 
@@ -191,6 +192,9 @@ public sealed class NamedPipeDriverHost : IDisposable
                 default:
                     throw new DriverTransportException($"Unsupported message kind '{request.Kind}'.", wasDispatched: true);
             }
+        }
+        catch (Exception ex) when (ex is IOException or EndOfStreamException or ObjectDisposedException)
+        {
         }
         catch (Exception ex) when (ex is DriverTransportException or JsonException or KeyNotFoundException)
         {

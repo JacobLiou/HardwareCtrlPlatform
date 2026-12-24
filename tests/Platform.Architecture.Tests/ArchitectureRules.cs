@@ -29,6 +29,14 @@ internal static class ArchitectureRules
                 .ToArray();
         }
 
+        if (projectName.Equals("Device.Driver.Sdk", StringComparison.OrdinalIgnoreCase))
+        {
+            return referenceNames
+                .Where(name => !name.Equals("Device.Plugin.Contracts", StringComparison.OrdinalIgnoreCase))
+                .Select(name => $"{projectName} may only reference Device.Plugin.Contracts; found {name}.")
+                .ToArray();
+        }
+
         var isFlow = projectName.StartsWith("Station.Flow.", StringComparison.OrdinalIgnoreCase);
         var isPlugin = projectName.StartsWith("Device.Plugin.", StringComparison.OrdinalIgnoreCase);
         var isDriverHost = projectName.Equals("Device.DriverHost", StringComparison.OrdinalIgnoreCase);

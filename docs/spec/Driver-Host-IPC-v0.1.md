@@ -2,7 +2,7 @@
 
 > 状态：已实现
 > 关联：[ADR-004](../../decisions/ADR-004-named-pipe-driver-ipc.md)、[TASK-008](../../tasks/TASK-008-driver-host-ipc.md)
-> 实现项目：`Device.DriverHost`
+> 实现项目：`Device.DriverHost` + 公开 `Device.Driver.Sdk`
 
 ## 1. 进程边界
 

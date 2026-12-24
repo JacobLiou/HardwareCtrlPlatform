@@ -3,5 +3,6 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Device.Plugin.Contracts</RootNamespace>
     <AssemblyName>Device.Plugin.Contracts</AssemblyName>
+    <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
 </Project>

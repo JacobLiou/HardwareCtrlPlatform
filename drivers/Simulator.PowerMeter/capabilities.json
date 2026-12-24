@@ -1,0 +1,136 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.power-meter",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "power.read",
+      "displayName": "Read optical power",
+      "description": "Maps the currently confirmed simulator power-reading behavior.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "channel"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string",
+            "enumValues": [
+              "dBm"
+            ]
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ]
+      },
+      "sideEffect": "readOnly",
+      "retrySafety": "allowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    },
+    {
+      "id": "wavelength.set",
+      "displayName": "Set wavelength",
+      "description": "Maps the currently confirmed simulator wavelength-setting behavior.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "wavelengthNm": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "unit": "nm"
+          }
+        },
+        "required": [
+          "wavelengthNm"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {}
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    }
+  ],
+  "properties": [
+    {
+      "id": "power.reading",
+      "displayName": "Current optical power",
+      "value": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "unit": "dBm"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "wavelengthNm": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "unit": "dBm"
+      },
+      "access": "read",
+      "subscribable": false,
+      "recommendedPollMs": 500
+    }
+  ],
+  "events": [
+    {
+      "id": "health.changed",
+      "displayName": "Simulator health changed",
+      "description": "Reports the current effective simulator health state.",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enumValues": [
+              "online",
+              "offline",
+              "fault"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      }
+    }
+  ]
+}

@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
     <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
+    <ProjectReference Include="..\Device.Driver.Sdk\Device.Driver.Sdk.csproj" />
   </ItemGroup>
 </Project>
