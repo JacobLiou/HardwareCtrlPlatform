@@ -14,8 +14,8 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 | Task | 状态 | 主题 | Gate |
 |---|---|---|---|
 | [TASK-002](TASK-002-migration-baseline.md) | Completed | 迁移基线与架构守卫 | 基线可验证 |
-| [TASK-003](TASK-003-plugin-contracts-v0-1.md) | Pending | 插件描述与调用契约 v0.1 | Contract 冻结 |
-| [TASK-004](TASK-004-contract-registry.md) | Pending | Contract 校验与 Registry | 描述可发现 |
+| [TASK-003](TASK-003-plugin-contracts-v0-1.md) | Completed | 插件描述与调用契约 v0.1 | Contract 冻结 |
+| [TASK-004](TASK-004-contract-registry.md) | Completed | Contract 校验与 Registry | 描述可发现 |
 | [TASK-005](TASK-005-package-instance-catalog.md) | Pending | Driver Package 与 Device Instance 目录 | 实例可管理 |
 | [TASK-006](TASK-006-resource-scheduling-audit.md) | Pending | ResourceScheduler、结果语义与 Audit | 调用可约束 |
 | [TASK-007](TASK-007-generic-invoker.md) | Pending | Generic Invoker 与 Conformance Kit | 调用主路径统一 |

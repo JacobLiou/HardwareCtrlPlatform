@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "driver-capabilities-v0.1.schema.json",
+  "title": "HardwareCtrl Driver Capability Document v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "driverId",
+    "driverVersion",
+    "connection",
+    "actions",
+    "properties",
+    "events"
+  ],
+  "properties": {
+    "contractVersion": {
+      "const": "0.1"
+    },
+    "driverId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "driverVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "connection": {
+      "$ref": "#/$defs/connection"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/property"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "valueSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "null",
+            "boolean",
+            "integer",
+            "number",
+            "string",
+            "object",
+            "array"
+          ]
+        },
+        "properties": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/valueSchema"
+          }
+        },
+        "required": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "items": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "enumValues": {
+          "type": "array"
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "exclusiveMinimum": {
+          "type": "boolean",
+          "default": false
+        },
+        "exclusiveMaximum": {
+          "type": "boolean",
+          "default": false
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minItems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxItems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "nullable": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "uiHints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": "string"
+        },
+        "editor": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer"
+        }
+      }
+    },
+    "connectionParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "displayName",
+        "schema"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schema": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "secret": {
+          "type": "boolean",
+          "default": false
+        },
+        "defaultValue": true,
+        "description": {
+          "type": "string"
+        },
+        "ui": {
+          "$ref": "#/$defs/uiHints"
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameters"
+      ],
+      "properties": {
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/connectionParameter"
+          }
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "displayName",
+        "input",
+        "output",
+        "sideEffect"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "output": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "sideEffect": {
+          "enum": [
+            "readOnly",
+            "stateChange",
+            "physicalMotion"
+          ]
+        },
+        "retrySafety": {
+          "enum": [
+            "notAllowed",
+            "beforeDispatchOnly",
+            "allowed"
+          ],
+          "default": "notAllowed"
+        },
+        "supportsCancellation": {
+          "type": "boolean",
+          "default": false
+        },
+        "suggestedTimeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "ui": {
+          "$ref": "#/$defs/uiHints"
+        }
+      }
+    },
+    "property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "displayName",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "access": {
+          "enum": [
+            "read",
+            "write",
+            "readWrite"
+          ],
+          "default": "read"
+        },
+        "subscribable": {
+          "type": "boolean",
+          "default": false
+        },
+        "recommendedPollMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "ui": {
+          "$ref": "#/$defs/uiHints"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "displayName",
+        "payload"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "$ref": "#/$defs/valueSchema"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

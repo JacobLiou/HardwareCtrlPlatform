@@ -36,6 +36,8 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Alarm System](spec/Alarm-System.md) | 当前报警、锁存、确认、屏蔽与历史 |
 | [Observability](spec/Observability.md) | 当前滚动日志和事件接线 |
 | [Error Code Catalog](spec/Error-Code-Catalog.md) | 当前统一设备错误码 |
+| [Driver Plugin Contracts v0.1](spec/Plugin-Contracts-v0.1.md) | 目标描述式 Package/Capability/Invocation 契约与 JSON Schema |
+| [Contract Registry v0.1](spec/Contract-Registry-v0.1.md) | 描述加载、语义校验、版本注册与运行值校验 |
 
 ## 当前设计与工程指南
 

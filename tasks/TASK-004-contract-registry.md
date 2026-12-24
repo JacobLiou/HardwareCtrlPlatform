@@ -1,6 +1,6 @@
 # TASK-004：Contract 校验与 Registry
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-003
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)、[ADR-001](../decisions/ADR-001-descriptive-device-capabilities.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.Plugin.Runtime.Tests/Device.Plugin.Runtime.Tests.csproj --nologo
+    PASS — 11 registry/value-validation tests（首次 3 个断言写法失败后修正并重跑通过）
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 186 local links in 69 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 229 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`Device.Plugin.Runtime`、`ContractRegistry`、`DriverContractLoader`、`DriverContractValidator`、`ValueSchemaValidator` 与 `Contract-Registry-v0.1.md`。支持多版本、聚合校验、严格未知字段拒绝、默认值校验和包路径逃逸防护。

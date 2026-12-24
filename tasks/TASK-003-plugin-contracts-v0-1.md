@@ -1,6 +1,6 @@
 # TASK-003：插件描述与调用契约 v0.1
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase A
 - 依赖：TASK-002
 - 权威上下文：[ADR-001](../decisions/ADR-001-descriptive-device-capabilities.md)、[PM 产品规划](../docs/prd/PM产品规划.md)
@@ -25,4 +25,21 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Device.Plugin.Contracts.Tests/Device.Plugin.Contracts.Tests.csproj --nologo
+    PASS — 10 contract/serialization/schema tests
+[x] dotnet test tests/Platform.Architecture.Tests/Platform.Architecture.Tests.csproj --nologo
+    PASS — 6 architecture guards，新 Contracts 项目保持 BCL-only
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 183 local links in 68 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 217 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`Device.Plugin.Contracts`、3 份 JSON Schema、2 份结构不同的 Capability 示例、`Plugin-Contracts-v0.1.md`。`sideEffect` 为显式必填，超时/断线可表达 `completion=unknown`。

@@ -1,0 +1,79 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.optical-switch",
+  "driverVersion": "1.0.0",
+  "connection": {
+    "parameters": []
+  },
+  "actions": [
+    {
+      "id": "path.switch",
+      "displayName": "Switch optical path",
+      "description": "Maps the currently confirmed simulator path-switching behavior.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "sideEffect": "stateChange",
+      "retrySafety": "notAllowed",
+      "supportsCancellation": true,
+      "suggestedTimeoutMs": 1000
+    }
+  ],
+  "properties": [
+    {
+      "id": "path.current",
+      "displayName": "Current optical path",
+      "value": {
+        "type": "object",
+        "properties": {
+          "inputPort": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outputPort": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "inputPort",
+          "outputPort"
+        ]
+      },
+      "access": "read",
+      "subscribable": true
+    }
+  ],
+  "events": []
+}

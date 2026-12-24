@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "driver-manifest-v0.1.schema.json",
+  "title": "HardwareCtrl Driver Package Manifest v0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "driverId",
+    "driverVersion",
+    "displayName",
+    "runtime",
+    "architecture",
+    "entryPoint",
+    "deviceModels",
+    "capabilitiesFile"
+  ],
+  "properties": {
+    "contractVersion": {
+      "const": "0.1"
+    },
+    "driverId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "driverVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "runtime": {
+      "type": "string",
+      "minLength": 1
+    },
+    "architecture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entryPoint": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deviceModels": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "capabilitiesFile": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

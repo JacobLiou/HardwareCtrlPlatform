@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Device.Plugin.Runtime</RootNamespace>
+    <AssemblyName>Device.Plugin.Runtime</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+{
+  "contractVersion": "0.1",
+  "driverId": "simulator.power-meter",
+  "driverVersion": "1.0.0",
+  "displayName": "Simulated Optical Power Meter",
+  "runtime": "dotnet8",
+  "architecture": "anycpu",
+  "entryPoint": "Simulator.PowerMeter.DriverHost",
+  "deviceModels": [
+    "OpticalPowerMeter"
+  ],
+  "capabilitiesFile": "simulated-power-meter.capabilities.json"
+}

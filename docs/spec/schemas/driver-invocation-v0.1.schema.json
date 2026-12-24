@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "driver-invocation-v0.1.schema.json",
+  "title": "HardwareCtrl Generic Invocation v0.1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/invokeRequest"
+    },
+    {
+      "$ref": "#/$defs/cancelRequest"
+    },
+    {
+      "$ref": "#/$defs/invocationResult"
+    },
+    {
+      "$ref": "#/$defs/eventEnvelope"
+    }
+  ],
+  "$defs": {
+    "invocationContext": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caller"
+      ],
+      "properties": {
+        "caller": {
+          "enum": [
+            "debug",
+            "flow",
+            "tag",
+            "api"
+          ]
+        },
+        "resourceKey": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "nodeId": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "deviceAlias": {
+          "type": "string"
+        }
+      }
+    },
+    "invokeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "deviceInstanceId",
+        "actionId",
+        "arguments",
+        "context"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deviceInstanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arguments": true,
+        "context": {
+          "$ref": "#/$defs/invocationContext"
+        },
+        "deadlineUtc": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "cancelRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "invocationError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "invalidArgument",
+            "invalidOutput",
+            "notFound",
+            "offline",
+            "busy",
+            "timeout",
+            "cancelled",
+            "notSupported",
+            "driverError",
+            "communicationError",
+            "hostUnavailable",
+            "unexpectedError"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driverCode": {
+          "type": "string"
+        },
+        "driverMessage": {
+          "type": "string"
+        }
+      }
+    },
+    "invocationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "status",
+        "completion",
+        "startedAtUtc",
+        "completedAtUtc"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "cancelled",
+            "timedOut",
+            "indeterminate"
+          ]
+        },
+        "completion": {
+          "enum": [
+            "certain",
+            "unknown"
+          ]
+        },
+        "startedAtUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "completedAtUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "output": true,
+        "error": {
+          "$ref": "#/$defs/invocationError"
+        },
+        "driverDiagnostic": {
+          "type": "string"
+        }
+      }
+    },
+    "eventEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deviceInstanceId",
+        "eventId",
+        "payload",
+        "occurredAtUtc"
+      ],
+      "properties": {
+        "deviceInstanceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": true,
+        "occurredAtUtc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sequence": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}
