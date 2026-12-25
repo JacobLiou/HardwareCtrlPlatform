@@ -1,6 +1,6 @@
 # TASK-019：并行、汇合、子流程与安全补偿
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase C
 - 依赖：TASK-018
 - 权威上下文：[PM 产品规划](../docs/prd/PM产品规划.md)、[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-25 实际执行：
+
+```text
+[x] dotnet test tests/Station.Flow.Tests/Station.Flow.Tests.csproj --nologo
+    PASS — 34 tests：真实并行、同 Key 串行、SubFlow、补偿、Abort、顺序回归和 Golden MVP
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 276 local links in 91 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 363 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：BranchNodeIds、ResourceLockDeclared、SubFlow Resolver、ParentNodeId、FlowCompensation、Session 父子关联和 `Station-Flow-Advanced-v0.1.md`、ADR-006。不同 ResourceKey 已验证真实并行，同 Key 最大并发为 1；Unknown 默认 SkippedUnknown，不重复补偿。

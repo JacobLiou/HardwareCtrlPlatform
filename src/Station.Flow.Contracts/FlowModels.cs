@@ -105,6 +105,15 @@ public sealed record FlowCondition(
     FlowBinding Left,
     FlowBinding? Right = null);
 
+public sealed record FlowCompensation(
+    string DeviceAlias,
+    string ActionId,
+    IReadOnlyList<FlowBinding>? InputBindings = null,
+    int? TimeoutMs = null,
+    bool OnFailure = true,
+    bool OnCancel = false,
+    bool OnUnknown = false);
+
 public sealed record FlowNode(
     string NodeId,
     FlowNodeKind Kind,
@@ -124,11 +133,14 @@ public sealed record FlowNode(
     string? ResourceKey = null,
     bool ContinueOnError = false,
     string? FlowId = null,
-    string? FlowVersion = null)
+    string? FlowVersion = null,
+    FlowCompensation? Compensation = null,
+    IReadOnlyList<string>? BranchNodeIds = null)
 {
     public IReadOnlyList<FlowBinding> Bindings => InputBindings ?? [];
     public IReadOnlyDictionary<string, string> Outputs => OutputBindings ?? new Dictionary<string, string>();
     public IReadOnlyList<string> Dependencies => DependsOn ?? [];
+    public IReadOnlyList<string> Branches => BranchNodeIds ?? [];
 }
 
 public sealed record FlowDefinition(

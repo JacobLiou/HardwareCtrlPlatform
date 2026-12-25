@@ -63,6 +63,6 @@ PlanHash 对完整 Plan（PlanHash 字段置空）进行确定性 JSON 序列化
 ## 7. 当前边界
 
 - 本 Task 不执行 ExecutionPlan，不生成 RunContext 或 NodeTrace
-- SubFlow 只解析引用，不展开嵌套执行
-- 并行运行、重试幂等和副作用执行由后续 Flow Runtime 负责
+- SubFlow 在 Compiler 中解析引用，嵌套执行由 Runtime/Advanced 负责
+- 并行运行、重试幂等和副作用执行由 [Station Flow Advanced v0.1](Station-Flow-Advanced-v0.1.md) 与 Runtime 负责
 - Driver Contract Resolver 属于组合根职责，不属于 Compiler 内部设备发现逻辑

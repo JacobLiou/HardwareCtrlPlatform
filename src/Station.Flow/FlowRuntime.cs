@@ -11,22 +11,42 @@ public sealed class FlowRuntime
 {
     private readonly GenericInvoker _invoker;
     private readonly Func<ResolvedDeviceBinding, IDriverEndpoint> _endpointResolver;
+    private readonly Func<string, string, ExecutionPlan?>? _subPlanResolver;
+    private readonly SemaphoreSlim _parallelGate;
 
     public FlowRuntime(
         GenericInvoker invoker,
-        Func<ResolvedDeviceBinding, IDriverEndpoint> endpointResolver)
+        Func<ResolvedDeviceBinding, IDriverEndpoint> endpointResolver,
+        Func<string, string, ExecutionPlan?>? subPlanResolver = null,
+        int maxDegreeOfParallelism = 4)
     {
         _invoker = invoker ?? throw new ArgumentNullException(nameof(invoker));
         _endpointResolver = endpointResolver ?? throw new ArgumentNullException(nameof(endpointResolver));
+        _subPlanResolver = subPlanResolver;
+        _parallelGate = new SemaphoreSlim(Math.Max(1, maxDegreeOfParallelism));
     }
 
     public event Action<FlowNodeTrace>? NodeTraceChanged;
 
-    public async Task<FlowRunResult> RunAsync(
+    public Task<FlowRunResult> RunAsync(
         ExecutionPlan plan,
         FlowRunContext context,
         WorkflowStepRunner? steps = null,
         CancellationToken cancellationToken = default)
+    {
+        var flowStack = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            $"{plan.FlowId}@{plan.FlowVersion}"
+        };
+        return RunCoreAsync(plan, context, steps, cancellationToken, flowStack);
+    }
+
+    private async Task<FlowRunResult> RunCoreAsync(
+        ExecutionPlan plan,
+        FlowRunContext context,
+        WorkflowStepRunner? steps,
+        CancellationToken cancellationToken,
+        IReadOnlySet<string> flowStack)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
@@ -35,20 +55,11 @@ public sealed class FlowRuntime
             return Failure(plan, context, "ExecutionPlan hash does not match RunContext.");
         }
 
-        if (plan.Nodes.Any(node => node.Kind == FlowNodeKind.Parallel))
-        {
-            return Failure(plan, context, "Parallel nodes are not supported by Flow Runtime v0.1.");
-        }
-
-        if (plan.Nodes.Any(node => node.Kind == FlowNodeKind.SubFlow))
-        {
-            return Failure(plan, context, "SubFlow nodes are not supported by Flow Runtime v0.1.");
-        }
-
         var traces = plan.Nodes.ToDictionary(
             node => node.NodeId,
             PendingTrace,
             StringComparer.OrdinalIgnoreCase);
+        var childTraces = new List<FlowNodeTrace>();
         var status = FlowRunStatus.Succeeded;
         string? error = null;
         var current = plan.EntryNodeId;
@@ -67,7 +78,7 @@ public sealed class FlowRuntime
             NodeExecutionResult result;
             try
             {
-                result = await ExecuteNodeAsync(node, context, steps, cancellationToken).ConfigureAwait(false);
+                result = await ExecuteNodeAsync(plan, node, context, steps, cancellationToken, flowStack).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -91,6 +102,18 @@ public sealed class FlowRuntime
             }
 
             traces[node.NodeId] = result.Trace;
+            foreach (var child in result.ChildTraces ?? [])
+            {
+                if (traces.ContainsKey(child.NodeId))
+                {
+                    traces[child.NodeId] = child;
+                }
+                else
+                {
+                    childTraces.Add(child);
+                }
+            }
+
             NodeTraceChanged?.Invoke(result.Trace);
             if (result.Trace.Status == FlowNodeStatus.Cancelled)
             {
@@ -132,7 +155,7 @@ public sealed class FlowRuntime
             status,
             context.StartedAtUtc,
             completed,
-            traces.Values.OrderBy(trace => trace.Order).ToArray(),
+            traces.Values.Concat(childTraces).OrderBy(trace => trace.Order).ToArray(),
             context.SanitizeMessage(error));
         return new FlowRunResult(
             status,
@@ -142,10 +165,12 @@ public sealed class FlowRuntime
     }
 
     private async Task<NodeExecutionResult> ExecuteNodeAsync(
+        ExecutionPlan plan,
         ExecutionNode node,
         FlowRunContext context,
         WorkflowStepRunner? steps,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlySet<string> flowStack)
     {
         var started = DateTimeOffset.UtcNow;
         NodeTraceChanged?.Invoke(StartTrace(node, FlowNodeStatus.Running, started));
@@ -165,9 +190,140 @@ public sealed class FlowRuntime
             case FlowNodeKind.Wait:
                 await Task.Delay(node.DurationMs!.Value, cancellationToken).ConfigureAwait(false);
                 return new NodeExecutionResult(CompleteTrace(node, FlowNodeStatus.Succeeded, started, context), node.NextNodeId);
+            case FlowNodeKind.Parallel:
+                return await ExecuteParallelAsync(plan, node, context, steps, cancellationToken, flowStack).ConfigureAwait(false);
+            case FlowNodeKind.SubFlow:
+                return await ExecuteSubFlowAsync(node, context, steps, cancellationToken, flowStack).ConfigureAwait(false);
             default:
                 throw new NotSupportedException($"Node kind '{node.Kind}' is not supported by Flow Runtime v0.1.");
         }
+    }
+
+    private async Task<NodeExecutionResult> ExecuteParallelAsync(
+        ExecutionPlan plan,
+        ExecutionNode node,
+        FlowRunContext context,
+        WorkflowStepRunner? steps,
+        CancellationToken cancellationToken,
+        IReadOnlySet<string> flowStack)
+    {
+        var started = DateTimeOffset.UtcNow;
+        if (node.BranchNodeIds is null || node.BranchNodeIds.Count == 0)
+        {
+            return new NodeExecutionResult(CompleteTrace(node, FlowNodeStatus.Succeeded, started, context), node.NextNodeId);
+        }
+
+        var tasks = node.BranchNodeIds.Select(async branchId =>
+        {
+            var branch = plan.Nodes.First(item => string.Equals(item.NodeId, branchId, StringComparison.OrdinalIgnoreCase));
+            await _parallelGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await ExecuteNodeAsync(plan, branch, context, steps, cancellationToken, flowStack).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return new NodeExecutionResult(CompleteTrace(branch, FlowNodeStatus.Cancelled, started, context, "Cancelled"), null);
+            }
+            catch (Exception ex)
+            {
+                return new NodeExecutionResult(CompleteTrace(branch, FlowNodeStatus.Failed, started, context, ex.Message, ex.GetType().Name), null);
+            }
+            finally
+            {
+                _parallelGate.Release();
+            }
+        }).ToArray();
+        var results = await Task.WhenAll(tasks).ConfigureAwait(false);
+        var branchTraces = results.Select(result => result.Trace).ToArray();
+        if (cancellationToken.IsCancellationRequested)
+        {
+            branchTraces = branchTraces.Select(trace => trace with
+            {
+                Status = FlowNodeStatus.Cancelled,
+                ErrorCode = "Cancelled",
+                ErrorMessage = "Cancelled"
+            }).ToArray();
+            return new NodeExecutionResult(
+                CompleteTrace(node, FlowNodeStatus.Cancelled, started, context, "Cancelled"),
+                null,
+                branchTraces);
+        }
+
+        var failure = branchTraces.FirstOrDefault(trace => trace.Status is FlowNodeStatus.Failed or FlowNodeStatus.Cancelled);
+        var status = failure?.Status ?? FlowNodeStatus.Succeeded;
+        return new NodeExecutionResult(
+            CompleteTrace(
+                node,
+                status,
+                started,
+                context,
+                failure?.ErrorMessage,
+                failure?.ErrorCode,
+                outputText: string.Join(", ", branchTraces.Select(trace => $"{trace.NodeId}={trace.Status}"))),
+            status == FlowNodeStatus.Succeeded ? node.NextNodeId : null,
+            branchTraces);
+    }
+
+    private async Task<NodeExecutionResult> ExecuteSubFlowAsync(
+        ExecutionNode node,
+        FlowRunContext context,
+        WorkflowStepRunner? steps,
+        CancellationToken cancellationToken,
+        IReadOnlySet<string> flowStack)
+    {
+        var started = DateTimeOffset.UtcNow;
+        var flowKey = $"{node.SubFlowId}@{node.SubFlowVersion}";
+        if (flowStack.Contains(flowKey))
+        {
+            return new NodeExecutionResult(CompleteTrace(node, FlowNodeStatus.Failed, started, context, $"SubFlow cycle detected for '{flowKey}'.", "SubFlowCycle"), null);
+        }
+
+        var childPlan = _subPlanResolver?.Invoke(node.SubFlowId!, node.SubFlowVersion!);
+        if (childPlan is null)
+        {
+            return new NodeExecutionResult(CompleteTrace(node, FlowNodeStatus.Failed, started, context, $"SubFlow plan '{flowKey}' was not found.", "NotFound"), null);
+        }
+
+        var childContext = new FlowRunContext(
+            childPlan.PlanHash,
+            context.RunId,
+            context.Recipe,
+            context.Tags,
+            context.Events,
+            context.Secrets,
+            context.Actor);
+        var childStack = new HashSet<string>(flowStack, StringComparer.OrdinalIgnoreCase) { flowKey };
+        var result = await RunCoreAsync(childPlan, childContext, steps, cancellationToken, childStack).ConfigureAwait(false);
+        var traces = result.Trace.Nodes.Select(child => child with
+        {
+            NodeId = $"{node.NodeId}/{child.NodeId}",
+            Order = node.Order * 1000 + child.Order,
+            ParentNodeId = node.NodeId
+        }).ToArray();
+        if (result.Status == FlowRunStatus.Succeeded)
+        {
+            foreach (var output in node.OutputBindings)
+            {
+                if (result.Variables.TryGetValue(output.Key, out var value))
+                {
+                    context.SetVariable(output.Value, value);
+                }
+            }
+
+            context.SetNodeOutput(node.NodeId, JsonSerializer.SerializeToElement(result.Variables, FlowJson.Options));
+        }
+
+        var status = result.Status switch
+        {
+            FlowRunStatus.Succeeded => FlowNodeStatus.Succeeded,
+            FlowRunStatus.Cancelled => FlowNodeStatus.Cancelled,
+            _ => FlowNodeStatus.Failed
+        };
+        return new NodeExecutionResult(
+            CompleteTrace(node, status, started, context, result.Error, outputText: result.Status.ToString()),
+            status == FlowNodeStatus.Succeeded ? node.NextNodeId : null,
+            traces);
     }
 
     private async Task<NodeExecutionResult> ExecuteActionAsync(
@@ -291,18 +447,93 @@ public sealed class FlowRuntime
         var stepTimedOut = !cancellationToken.IsCancellationRequested &&
             result.Error?.Code is InvocationErrorCode.Cancelled or InvocationErrorCode.Timeout;
         var status = result.Status == InvocationStatus.Cancelled && !stepTimedOut ? FlowNodeStatus.Cancelled : FlowNodeStatus.Failed;
-        return new NodeExecutionResult(
-            CompleteTrace(
-                node,
-                status,
-                started,
-                context,
-                stepTimedOut ? "Step timed out before completion." : result.Error?.Message,
-                result: result,
-                attempt: attempt,
-                errorCode: stepTimedOut ? "Timeout" : result.Error?.Code.ToString(),
-                completion: stepTimedOut ? CompletionCertainty.Unknown : result.Completion),
-            null);
+        var failureTrace = CompleteTrace(
+            node,
+            status,
+            started,
+            context,
+            stepTimedOut ? "Step timed out before completion." : result.Error?.Message,
+            result: result,
+            attempt: attempt,
+            errorCode: stepTimedOut ? "Timeout" : result.Error?.Code.ToString(),
+            completion: stepTimedOut ? CompletionCertainty.Unknown : result.Completion);
+        failureTrace = await MaybeCompensateAsync(node, context, result, failureTrace, cancellationToken).ConfigureAwait(false);
+        return new NodeExecutionResult(failureTrace, null);
+    }
+
+    private async Task<FlowNodeTrace> MaybeCompensateAsync(
+        ExecutionNode node,
+        FlowRunContext context,
+        InvocationResult original,
+        FlowNodeTrace trace,
+        CancellationToken cancellationToken)
+    {
+        var compensation = node.Compensation;
+        if (compensation is null)
+        {
+            return trace;
+        }
+
+        var unknown = original.Completion == CompletionCertainty.Unknown;
+        var allowed = unknown
+            ? compensation.OnUnknown
+            : original.Status == InvocationStatus.Failed && compensation.OnFailure ||
+                original.Status == InvocationStatus.Cancelled && compensation.OnCancel;
+        if (!allowed)
+        {
+            return trace with { CompensationStatus = unknown ? "SkippedUnknown" : "Skipped" };
+        }
+
+        var arguments = new Dictionary<string, JsonElement?>(StringComparer.OrdinalIgnoreCase);
+        foreach (var binding in compensation.InputBindings)
+        {
+            SetPath(arguments, binding.TargetPath, ResolveBinding(binding, context));
+        }
+
+        var argumentsElement = JsonSerializer.SerializeToElement(arguments, FlowJson.Options);
+        var inputErrors = FlowSchemaValidator.Validate(argumentsElement, compensation.Action.Input, $"node '{node.NodeId}' compensation input");
+        if (inputErrors.Count > 0)
+        {
+            return trace with
+            {
+                CompensationStatus = "Failed",
+                CompensationError = string.Join("; ", inputErrors)
+            };
+        }
+
+        var requestId = $"{context.RunId:N}-{node.Order}-compensation-{Guid.NewGuid():N}";
+        var timeoutMs = compensation.TimeoutMs ?? compensation.Action.SuggestedTimeoutMs ?? 5000;
+        var request = new InvokeRequest(
+            requestId,
+            compensation.Device.InstanceId,
+            compensation.Action.ActionId,
+            argumentsElement,
+            new InvocationContext(
+                InvocationCallerKind.Flow,
+                node.ResourceKey,
+                RunId: context.RunId,
+                NodeId: $"{node.NodeId}/compensation",
+                DeviceAlias: compensation.Device.Alias,
+                Actor: context.Actor),
+            DateTimeOffset.UtcNow.AddMilliseconds(timeoutMs));
+        try
+        {
+            var result = await _invoker.InvokeAsync(request, _endpointResolver(compensation.Device), cancellationToken).ConfigureAwait(false);
+            return trace with
+            {
+                CompensationStatus = result.Status == InvocationStatus.Succeeded ? "Succeeded" : "Failed",
+                CompensationRequestId = result.RequestId,
+                CompensationError = context.SanitizeMessage(result.Error?.Message ?? result.DriverDiagnostic)
+            };
+        }
+        catch (Exception ex)
+        {
+            return trace with
+            {
+                CompensationStatus = "Failed",
+                CompensationError = context.SanitizeMessage(ex.Message)
+            };
+        }
     }
 
     private NodeExecutionResult ExecuteData(ExecutionNode node, FlowRunContext context)
@@ -637,7 +868,10 @@ public sealed class FlowRuntime
     private static string Format(JsonElement? value) =>
         value is null ? string.Empty : JsonSerializer.Serialize(value.Value, FlowJson.Options);
 
-    private sealed record NodeExecutionResult(FlowNodeTrace Trace, string? NextNodeId);
+    private sealed record NodeExecutionResult(
+        FlowNodeTrace Trace,
+        string? NextNodeId,
+        IReadOnlyList<FlowNodeTrace>? ChildTraces = null);
 
     private sealed class RetryableFlowNodeException(string message) : Exception(message);
 }

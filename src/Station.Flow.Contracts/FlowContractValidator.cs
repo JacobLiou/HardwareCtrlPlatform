@@ -397,9 +397,14 @@ public static class FlowContractValidator
                 }
                 break;
             case FlowNodeKind.Parallel:
-                if (node.Dependencies.Count < 2)
+                if (node.Dependencies.Count < 2 && node.Branches.Count < 2)
                 {
-                    errors.Add($"Parallel node '{node.NodeId}' requires at least two DependsOn references.");
+                    errors.Add($"Parallel node '{node.NodeId}' requires at least two DependsOn references or BranchNodeIds.");
+                }
+
+                if (node.Branches.Distinct(StringComparer.OrdinalIgnoreCase).Count() != node.Branches.Count)
+                {
+                    errors.Add($"Parallel node '{node.NodeId}' contains duplicate BranchNodeIds.");
                 }
                 break;
             case FlowNodeKind.Interlock:
@@ -427,6 +432,23 @@ public static class FlowContractValidator
         if (node.Kind == FlowNodeKind.End && !string.IsNullOrWhiteSpace(node.NextNodeId))
         {
             errors.Add($"End node '{node.NodeId}' cannot have NextNodeId.");
+        }
+
+        if (node.Compensation is not null)
+        {
+            if (string.IsNullOrWhiteSpace(node.Compensation.DeviceAlias) || string.IsNullOrWhiteSpace(node.Compensation.ActionId))
+            {
+                errors.Add($"Compensation node '{node.NodeId}' requires DeviceAlias and ActionId.");
+            }
+            else if (bundle is not null && bundle.AliasBindings.All(alias => alias.Alias != node.Compensation.DeviceAlias))
+            {
+                errors.Add($"Compensation node '{node.NodeId}' references unknown Alias '{node.Compensation.DeviceAlias}'.");
+            }
+
+            if (node.Compensation.TimeoutMs <= 0)
+            {
+                errors.Add($"Compensation node '{node.NodeId}' TimeoutMs must be positive.");
+            }
         }
 
         foreach (var binding in node.Bindings)
@@ -574,5 +596,9 @@ public static class FlowContractValidator
             yield return node.FalseNextNodeId;
         }
 
+        foreach (var branch in node.Branches)
+        {
+            yield return branch;
+        }
     }
 }

@@ -81,6 +81,7 @@
         "outputBindings": { "type": "object", "additionalProperties": { "type": "string" } },
         "nextNodeId": { "type": "string" },
         "dependsOn": { "type": "array", "items": { "type": "string" } },
+        "branchNodeIds": { "type": "array", "items": { "type": "string" } },
         "trueNextNodeId": { "type": "string" },
         "falseNextNodeId": { "type": "string" },
         "condition": { "$ref": "#/$defs/condition" },
@@ -90,7 +91,8 @@
         "resourceKey": { "type": "string" },
         "continueOnError": { "type": "boolean" },
         "flowId": { "type": "string" },
-        "flowVersion": { "type": "string" }
+        "flowVersion": { "type": "string" },
+        "compensation": { "$ref": "#/$defs/compensation" }
       }
     },
     "binding": {
@@ -106,6 +108,19 @@
         "required": { "type": "boolean" },
         "schema": { "$ref": "#/$defs/valueSchema" },
         "conversion": { "enum": ["none", "toString", "toNumber", "toBoolean", "json"] }
+      }
+    },
+    "compensation": {
+      "type": "object",
+      "required": ["deviceAlias", "actionId"],
+      "properties": {
+        "deviceAlias": { "type": "string", "minLength": 1 },
+        "actionId": { "type": "string", "minLength": 1 },
+        "inputBindings": { "type": "array", "items": { "$ref": "#/$defs/binding" } },
+        "timeoutMs": { "type": "integer", "minimum": 1 },
+        "onFailure": { "type": "boolean" },
+        "onCancel": { "type": "boolean" },
+        "onUnknown": { "type": "boolean" }
       }
     },
     "condition": {

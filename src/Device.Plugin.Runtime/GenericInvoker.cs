@@ -130,7 +130,7 @@ public sealed class GenericInvoker
                 try
                 {
                     var confirmed = await endpointTask.WaitAsync(
-                        TimeSpan.FromMilliseconds(250),
+                        TimeSpan.FromMilliseconds(500),
                         CancellationToken.None).ConfigureAwait(false);
                     result = confirmed.Status == InvocationStatus.Cancelled
                         ? confirmed

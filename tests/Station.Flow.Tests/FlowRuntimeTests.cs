@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Device.DriverHost;
@@ -148,7 +149,7 @@ public sealed class FlowRuntimeTests
     }
 
     [Fact]
-    public async Task Runtime_ParallelNode_IsExplicitlyRejected()
+    public async Task Runtime_ParallelJoinWithoutSplitIsAccepted()
     {
         var fixture = FakeFixture.Create();
         var flow = new FlowDefinition(
@@ -173,9 +174,11 @@ public sealed class FlowRuntimeTests
 
         await workflow.StartAsync();
 
-        Assert.Equal(WorkstationState.Fault, workflow.State);
-        Assert.Contains("Parallel", workflow.LastResult!.Error);
-        Assert.Empty(fixture.Endpoint.Requests);
+        Assert.Equal(WorkstationState.Idle, workflow.State);
+        Assert.Equal(FlowRunStatus.Succeeded, workflow.LastResult!.Status);
+        Assert.Equal(FlowNodeStatus.Succeeded, workflow.LastResult.Trace.Nodes.Single(node => node.NodeId == "join").Status);
+        Assert.Equal(FlowNodeStatus.Succeeded, workflow.LastResult.Trace.Nodes.Single(node => node.NodeId == "readA").Status);
+        Assert.Equal(FlowNodeStatus.Skipped, workflow.LastResult.Trace.Nodes.Single(node => node.NodeId == "readB").Status);
     }
 
     [Fact]
@@ -258,6 +261,155 @@ public sealed class FlowRuntimeTests
         Assert.Contains("***", result.Error);
         Assert.DoesNotContain("secret-value", result.Error);
         Assert.DoesNotContain("secret-value", result.Trace.Nodes.Single(node => node.NodeId == "read").ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Runtime_ParallelBranchesUseDifferentResourcesConcurrently()
+    {
+        var fixture = FakeFixture.Create();
+        fixture.Endpoint.DelayMs = 50;
+        var plan = fixture.Compile(SampleBundle() with { Flows = [ParallelFlow("A", "B")] });
+
+        var result = await fixture.Runtime.RunAsync(plan, FlowRunContext.ForPlan(plan));
+
+        Assert.Equal(FlowRunStatus.Succeeded, result.Status);
+        Assert.True(fixture.Endpoint.MaxConcurrent > 1);
+        Assert.All(result.Trace.Nodes.Where(node => node.NodeId is "readA" or "readB" or "join"), node => Assert.Equal(FlowNodeStatus.Succeeded, node.Status));
+    }
+
+    [Fact]
+    public async Task Runtime_ParallelSameResourceUsesExplicitLock()
+    {
+        var fixture = FakeFixture.Create();
+        fixture.Endpoint.DelayMs = 50;
+        var plan = fixture.Compile(SampleBundle() with { Flows = [ParallelFlow("shared", "shared")] });
+
+        var result = await fixture.Runtime.RunAsync(plan, FlowRunContext.ForPlan(plan));
+
+        Assert.Equal(FlowRunStatus.Succeeded, result.Status);
+        Assert.Equal(1, fixture.Endpoint.MaxConcurrent);
+    }
+
+    [Fact]
+    public async Task Runtime_ParallelAbortCancelsAllBranches()
+    {
+        var fixture = FakeFixture.Create();
+        fixture.Endpoint.DelayMs = 500;
+        var plan = fixture.Compile(SampleBundle() with { Flows = [ParallelFlow("A", "B")] });
+        var workflow = new FlowStationWorkflow(fixture.Runtime, plan);
+
+        var run = workflow.StartAsync();
+        await Task.Delay(30);
+        await workflow.AbortAsync();
+        await run;
+
+        Assert.Equal(WorkstationState.Idle, workflow.State);
+        Assert.Equal(FlowRunStatus.Cancelled, workflow.LastResult!.Status);
+        Assert.All(workflow.LastResult.Trace.Nodes.Where(node => node.NodeId is "readA" or "readB"), node => Assert.Equal(FlowNodeStatus.Cancelled, node.Status));
+        Assert.Equal(FlowNodeStatus.Skipped, workflow.LastResult.Trace.Nodes.Single(node => node.NodeId == "join").Status);
+    }
+
+    [Fact]
+    public async Task Runtime_SubFlowMergesVersionedTraceAndOutputs()
+    {
+        var fixture = FakeFixture.Create();
+        var parent = new FlowDefinition(
+            "parent",
+            "1.0.0",
+            "start",
+            [
+                new FlowNode("start", FlowNodeKind.Start, NextNodeId: "sub"),
+                new FlowNode(
+                    "sub",
+                    FlowNodeKind.SubFlow,
+                    FlowId: "child",
+                    FlowVersion: "1.0.0",
+                    OutputBindings: new Dictionary<string, string> { ["powerValue"] = "childPower" },
+                    NextNodeId: "end"),
+                new FlowNode("end", FlowNodeKind.End)
+            ]);
+        var child = new FlowDefinition(
+            "child",
+            "1.0.0",
+            "start",
+            [
+                new FlowNode("start", FlowNodeKind.Start, NextNodeId: "read"),
+                ActionNode("read", "end"),
+                new FlowNode("end", FlowNodeKind.End)
+            ]);
+        var plans = fixture.CompileAll(SampleBundle() with { Flows = [parent, child] });
+        var runtime = fixture.CreateRuntimeWithSubPlans(plans);
+
+        var result = await runtime.RunAsync(
+            plans.Single(plan => plan.FlowId == "parent"),
+            FlowRunContext.ForPlan(plans.Single(plan => plan.FlowId == "parent")));
+
+        Assert.Equal(FlowRunStatus.Succeeded, result.Status);
+        Assert.Equal(-10, result.Variables["childPower"]!.Value.GetDouble());
+        Assert.Contains(result.Trace.Nodes, node => node.NodeId == "sub/read" && node.ParentNodeId == "sub");
+        Assert.Equal(FlowNodeStatus.Succeeded, result.Trace.Nodes.Single(node => node.NodeId == "sub").Status);
+    }
+
+    [Fact]
+    public async Task Runtime_CompensationRunsOnlyOnCertainFailure()
+    {
+        var fixture = FakeFixture.Create();
+        fixture.Endpoint.FailureActionId = "power.read";
+        fixture.Endpoint.FailureMessage = "failed";
+        var plan = fixture.Compile(CompensatingBundle());
+        var result = await fixture.Runtime.RunAsync(plan, FlowRunContext.ForPlan(plan));
+
+        var trace = result.Trace.Nodes.Single(node => node.NodeId == "read");
+        Assert.Equal(FlowRunStatus.Failed, result.Status);
+        Assert.Equal("Succeeded", trace.CompensationStatus);
+        Assert.False(string.IsNullOrWhiteSpace(trace.CompensationRequestId));
+        Assert.Contains(fixture.Endpoint.Requests, request => request.ActionId == "wavelength.set");
+    }
+
+    [Fact]
+    public async Task Runtime_UnknownFailureDoesNotCompensate()
+    {
+        var fixture = FakeFixture.Create();
+        fixture.Endpoint.IndeterminateAlways = true;
+        var plan = fixture.Compile(CompensatingBundle());
+        var result = await fixture.Runtime.RunAsync(plan, FlowRunContext.ForPlan(plan));
+
+        var trace = result.Trace.Nodes.Single(node => node.NodeId == "read");
+        Assert.Equal("SkippedUnknown", trace.CompensationStatus);
+        Assert.DoesNotContain(fixture.Endpoint.Requests, request => request.ActionId == "wavelength.set");
+    }
+
+    private static FlowDefinition ParallelFlow(string? firstResource, string? secondResource) => new(
+        "parallel-branches",
+        "1.0.0",
+        "start",
+        [
+            new FlowNode("start", FlowNodeKind.Start, NextNodeId: "parallel"),
+            new FlowNode("parallel", FlowNodeKind.Parallel, BranchNodeIds: ["readA", "readB"], NextNodeId: "join"),
+            ActionNode("readA", resourceKey: firstResource),
+            ActionNode("readB", resourceKey: secondResource),
+            new FlowNode("join", FlowNodeKind.Parallel, DependsOn: ["readA", "readB"], NextNodeId: "end"),
+            new FlowNode("end", FlowNodeKind.End)
+        ]);
+
+    private static StationBundle CompensatingBundle()
+    {
+        var bundle = SampleBundle();
+        return bundle with
+        {
+            Flows = [bundle.Flows[0] with
+            {
+                Nodes = bundle.Flows[0].Nodes.Select(node => node.NodeId == "read"
+                    ? node with
+                    {
+                        Compensation = new FlowCompensation(
+                            "METER_A",
+                            "wavelength.set",
+                            [Literal("wavelengthNm", 1550)])
+                    }
+                    : node).ToArray()
+            }]
+        };
     }
 
     private static StationBundle SampleBundle()
@@ -361,6 +513,21 @@ public sealed class FlowRuntimeTests
             bundle.Flows[0].FlowId,
             bundle.Flows[0].Version,
             (driverId, version) => Catalog.GetRequired(driverId, version).Contract.Capabilities);
+
+        public IReadOnlyList<ExecutionPlan> CompileAll(StationBundle bundle) => new FlowCompiler().CompileAll(
+            bundle,
+            (driverId, version) => Catalog.GetRequired(driverId, version).Contract.Capabilities);
+
+        public FlowRuntime CreateRuntimeWithSubPlans(IReadOnlyList<ExecutionPlan> plans)
+        {
+            var instances = new DeviceInstanceRegistry(Catalog);
+            instances.Register(new DeviceInstanceDefinition("PM-01", "simulator.power-meter", "1.0.0"));
+            instances.Register(new DeviceInstanceDefinition("TLS-01", "simulator.laser-source", "1.0.0"));
+            return new FlowRuntime(
+                new GenericInvoker(instances, new ResourceScheduler(), new InMemoryControlOperationAuditor()),
+                _ => Endpoint,
+                (flowId, version) => plans.SingleOrDefault(plan => plan.FlowId == flowId && plan.FlowVersion == version));
+        }
     }
 
     private sealed class RealFixture : IAsyncDisposable
@@ -443,8 +610,11 @@ public sealed class FlowRuntimeTests
         public bool IndeterminateAlways { get; set; }
         public bool InvalidOutputAlways { get; set; }
         public string? FailureMessage { get; set; }
+        public string? FailureActionId { get; set; }
         public int DelayMs { get; set; }
-        public List<InvokeRequest> Requests { get; } = [];
+        public int MaxConcurrent { get; private set; }
+        public ConcurrentQueue<InvokeRequest> Requests { get; } = new();
+        private int _currentConcurrent;
 
         public Task<DriverLifecycleResult> ConnectAsync(DeviceInstance instance, CancellationToken cancellationToken) =>
             Task.FromResult(DriverLifecycleResult.Connected());
@@ -457,48 +627,57 @@ public sealed class FlowRuntimeTests
 
         public async Task<InvocationResult> InvokeAsync(InvokeRequest request, DeviceInstance instance, CancellationToken cancellationToken)
         {
-            Requests.Add(request);
-            if (DelayMs > 0)
+            var concurrent = Interlocked.Increment(ref _currentConcurrent);
+            MaxConcurrent = Math.Max(MaxConcurrent, concurrent);
+            try
             {
-                await Task.Delay(DelayMs, cancellationToken);
-            }
+                Requests.Enqueue(request);
+                if (DelayMs > 0)
+                {
+                    await Task.Delay(DelayMs, cancellationToken);
+                }
 
-            if (FailFirst > 0)
-            {
-                FailFirst--;
-                return Failed(request, InvocationErrorCode.Offline, "temporary offline");
-            }
+                if (FailFirst > 0)
+                {
+                    FailFirst--;
+                    return Failed(request, InvocationErrorCode.Offline, "temporary offline");
+                }
 
-            if (IndeterminateAlways)
-            {
-                return InvocationResult.Indeterminate(
-                    request.RequestId,
-                    new InvocationError(InvocationErrorCode.CommunicationError, "unknown"),
-                    DateTimeOffset.UtcNow,
-                    DateTimeOffset.UtcNow);
-            }
+                if (IndeterminateAlways)
+                {
+                    return InvocationResult.Indeterminate(
+                        request.RequestId,
+                        new InvocationError(InvocationErrorCode.CommunicationError, "unknown"),
+                        DateTimeOffset.UtcNow,
+                        DateTimeOffset.UtcNow);
+                }
 
-            if (FailureMessage is not null)
-            {
-                return Failed(request, InvocationErrorCode.DriverError, FailureMessage);
-            }
+                if (FailureMessage is not null && (FailureActionId is null || request.ActionId == FailureActionId))
+                {
+                    return Failed(request, InvocationErrorCode.DriverError, FailureMessage);
+                }
 
-            if (InvalidOutputAlways && request.ActionId == "power.read")
-            {
-                return InvocationResult.Succeeded(
-                    request.RequestId,
-                    JsonSerializer.SerializeToElement(new { value = "bad", unit = "dBm", wavelengthNm = 1550.0 }),
-                    DateTimeOffset.UtcNow,
-                    DateTimeOffset.UtcNow);
-            }
+                if (InvalidOutputAlways && request.ActionId == "power.read")
+                {
+                    return InvocationResult.Succeeded(
+                        request.RequestId,
+                        JsonSerializer.SerializeToElement(new { value = "bad", unit = "dBm", wavelengthNm = 1550.0 }),
+                        DateTimeOffset.UtcNow,
+                        DateTimeOffset.UtcNow);
+                }
 
-            var output = request.ActionId switch
+                var output = request.ActionId switch
+                {
+                    "power.read" => JsonSerializer.SerializeToElement(new { value = -10.0, unit = "dBm", wavelengthNm = 1550.0 }),
+                    "wavelength.set" or "output.set" => JsonSerializer.SerializeToElement(new { }),
+                    _ => JsonSerializer.SerializeToElement(new { })
+                };
+                return InvocationResult.Succeeded(request.RequestId, output, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+            }
+            finally
             {
-                "power.read" => JsonSerializer.SerializeToElement(new { value = -10.0, unit = "dBm", wavelengthNm = 1550.0 }),
-                "wavelength.set" or "output.set" => JsonSerializer.SerializeToElement(new { }),
-                _ => JsonSerializer.SerializeToElement(new { })
-            };
-            return InvocationResult.Succeeded(request.RequestId, output, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+                Interlocked.Decrement(ref _currentConcurrent);
+            }
         }
 
         public Task<InvocationResult> CancelAsync(CancelInvocationRequest request, DeviceInstance instance, CancellationToken cancellationToken) =>

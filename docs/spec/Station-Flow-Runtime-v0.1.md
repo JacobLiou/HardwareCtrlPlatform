@@ -17,7 +17,7 @@
 - Wait
 - Interlock 轨迹门
 
-`Parallel` 和 `SubFlow` 在首版运行时明确返回 NotSupported，不静默执行或猜测并行语义。
+基础顺序 Runtime 完成后，TASK-019 已通过 `BranchNodeIds`、Join、版本化 SubFlow Resolver 和安全补偿扩展运行能力，详见 [Station Flow Advanced v0.1](Station-Flow-Advanced-v0.1.md)。
 
 ## 2. RunContext 与 Binding
 

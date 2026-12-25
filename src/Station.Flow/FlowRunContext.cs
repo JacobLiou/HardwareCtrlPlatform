@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Device.Plugin.Contracts;
 using Station.Flow.Contracts;
@@ -6,8 +7,8 @@ namespace Station.Flow;
 
 public sealed class FlowRunContext
 {
-    private readonly Dictionary<string, JsonElement?> _variables = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, JsonElement?> _nodeOutputs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, JsonElement?> _variables = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, JsonElement?> _nodeOutputs = new(StringComparer.OrdinalIgnoreCase);
 
     public FlowRunContext(
         string planHash,
@@ -36,8 +37,8 @@ public sealed class FlowRunContext
     public IReadOnlyDictionary<string, string> Secrets { get; }
     public string Actor { get; }
     public DateTimeOffset StartedAtUtc { get; }
-    public IReadOnlyDictionary<string, JsonElement?> Variables => _variables;
-    public IReadOnlyDictionary<string, JsonElement?> NodeOutputs => _nodeOutputs;
+    public IReadOnlyDictionary<string, JsonElement?> Variables => new Dictionary<string, JsonElement?>(_variables, StringComparer.OrdinalIgnoreCase);
+    public IReadOnlyDictionary<string, JsonElement?> NodeOutputs => new Dictionary<string, JsonElement?>(_nodeOutputs, StringComparer.OrdinalIgnoreCase);
 
     public static FlowRunContext ForPlan(
         ExecutionPlan plan,
@@ -107,7 +108,11 @@ public sealed record FlowNodeTrace(
     string? ErrorCode,
     string? ErrorMessage,
     int Attempt = 1,
-    CompletionCertainty Completion = CompletionCertainty.Certain);
+    CompletionCertainty Completion = CompletionCertainty.Certain,
+    string? CompensationStatus = null,
+    string? CompensationRequestId = null,
+    string? CompensationError = null,
+    string? ParentNodeId = null);
 
 public sealed record FlowRunTrace(
     Guid RunId,

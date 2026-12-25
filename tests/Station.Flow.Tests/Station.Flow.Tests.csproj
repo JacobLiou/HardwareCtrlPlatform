@@ -24,6 +24,10 @@
     <ProjectReference Include="..\..\src\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
     <ProjectReference Include="..\..\src\Device.DriverHost\Device.DriverHost.csproj" />
     <ProjectReference Include="..\..\src\Station.Workflow\Station.Workflow.csproj" />
+    <ProjectReference Include="..\..\src\Station.Session\Station.Session.csproj" />
+    <ProjectReference Include="..\..\src\Station.Alarms\Station.Alarms.csproj" />
+    <ProjectReference Include="..\..\src\Device.Integration.Plugin\Device.Integration.Plugin.csproj" />
+    <ProjectReference Include="..\..\src\Device.Tags\Device.Tags.csproj" />
     <ProjectReference Include="..\..\drivers\Simulator.PowerMeter\Simulator.PowerMeter.Driver.csproj" />
     <ProjectReference Include="..\..\drivers\Simulator.LaserSource\Simulator.LaserSource.Driver.csproj" />
   </ItemGroup>

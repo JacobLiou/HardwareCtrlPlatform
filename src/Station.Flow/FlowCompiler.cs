@@ -187,7 +187,10 @@ public sealed class FlowCompiler
                 actionContext?.ResourceKey ?? node.ResourceKey,
                 node.ContinueOnError,
                 node.FlowId,
-                node.FlowVersion);
+                node.FlowVersion,
+                ResolveCompensation(node, contracts, aliases, recipes, bundle, actionContexts, errors),
+                node.Branches.ToArray(),
+                ResourceLockDeclared: node.ResourceKey is not null);
         }
 
         ValidateResourceConflicts(nodes.Values, graph.Outgoing, errors);
@@ -249,6 +252,63 @@ public sealed class FlowCompiler
         }
 
         return contexts;
+    }
+
+    private static ResolvedCompensation? ResolveCompensation(
+        FlowNode node,
+        IReadOnlyDictionary<string, DriverCapabilityDocument> contracts,
+        IReadOnlyDictionary<string, ResolvedDeviceBinding> aliases,
+        IReadOnlyDictionary<string, ResolvedRecipe> recipes,
+        StationBundle bundle,
+        IReadOnlyDictionary<string, ActionContext> actions,
+        List<string> errors)
+    {
+        var compensation = node.Compensation;
+        if (compensation is null)
+        {
+            return null;
+        }
+
+        if (!aliases.TryGetValue(compensation.DeviceAlias, out var device) ||
+            !contracts.TryGetValue(device.InstanceId, out var contract))
+        {
+            errors.Add($"Compensation node '{node.NodeId}' could not resolve device '{compensation.DeviceAlias}'.");
+            return null;
+        }
+
+        var action = contract.Actions.FirstOrDefault(candidate => candidate.Id == compensation.ActionId);
+        if (action is null)
+        {
+            errors.Add($"Compensation action '{compensation.ActionId}' was not found for node '{node.NodeId}'.");
+            return null;
+        }
+
+        var resolvedAction = new ResolvedActionDescriptor(
+            action.Id,
+            action.SideEffect,
+            action.Input,
+            action.Output,
+            action.SuggestedTimeoutMs,
+            action.RetrySafety);
+        var bindings = (compensation.InputBindings ?? [])
+            .Select(binding => ResolveBinding(binding, node, actions, recipes, bundle, errors, resolvedAction))
+            .ToArray();
+        foreach (var required in action.Input.Required ?? [])
+        {
+            if (bindings.All(binding => binding.TargetPath.Split('.')[0] != required))
+            {
+                errors.Add($"Compensation node '{node.NodeId}' is missing required Action input '{required}'.");
+            }
+        }
+
+        return new ResolvedCompensation(
+            device,
+            resolvedAction,
+            bindings,
+            compensation.TimeoutMs,
+            compensation.OnFailure,
+            compensation.OnCancel,
+            compensation.OnUnknown);
     }
 
     private static ResolvedBinding ResolveBinding(
@@ -419,7 +479,8 @@ public sealed class FlowCompiler
             {
                 var first = actions[left];
                 var second = actions[right];
-                if (!string.Equals(first.ResourceKey, second.ResourceKey, StringComparison.OrdinalIgnoreCase) ||
+                if (first.ResourceLockDeclared && second.ResourceLockDeclared ||
+                    !string.Equals(first.ResourceKey, second.ResourceKey, StringComparison.OrdinalIgnoreCase) ||
                     CanReach(first.NodeId, second.NodeId, outgoing) ||
                     CanReach(second.NodeId, first.NodeId, outgoing))
                 {
@@ -495,6 +556,11 @@ public sealed class FlowCompiler
             AddEdge(node.NodeId, node.NextNodeId);
             AddEdge(node.NodeId, node.TrueNextNodeId);
             AddEdge(node.NodeId, node.FalseNextNodeId);
+            foreach (var branch in node.Branches)
+            {
+                AddEdge(node.NodeId, branch);
+            }
+
             foreach (var dependency in node.Dependencies)
             {
                 AddEdge(dependency, node.NodeId);

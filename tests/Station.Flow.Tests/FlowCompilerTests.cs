@@ -188,11 +188,12 @@ public sealed class FlowCompilerTests
             .Select(element => Path.GetFileNameWithoutExtension(element.Attribute("Include")!.Value))
             .ToArray();
 
-        Assert.Equal(4, references.Length);
+        Assert.Equal(5, references.Length);
         Assert.Contains("Device.Plugin.Contracts", references);
         Assert.Contains("Station.Flow.Contracts", references);
         Assert.Contains("Device.Plugin.Runtime", references);
         Assert.Contains("Station.Workflow", references);
+        Assert.Contains("Station.Session", references);
         Assert.DoesNotContain("Device.DriverHost", references);
         Assert.DoesNotContain("Station.App", references);
     }

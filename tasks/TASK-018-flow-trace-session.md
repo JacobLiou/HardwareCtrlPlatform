@@ -1,6 +1,6 @@
 # TASK-018：Flow Trace、Session、Alarm 与跨驱动 MVP
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase C
 - 依赖：TASK-017
 - 权威上下文：[Session Spec](../docs/spec/Workflow-Trace-And-Session.md)、[ADR-002](../decisions/ADR-002-full-driver-migration.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-25 实际执行：
+
+```text
+[x] dotnet test tests/Station.Flow.Tests/Station.Flow.Tests.csproj --filter "FullyQualifiedName~FlowGoldenMvpTests" --nologo
+    PASS — 3 tests：Completed、Aborted、Faulted/Reset、Alarm 拒绝 Start、Shelve 后重跑、Session 去重、补传与历史
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 264 local links in 89 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 357 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`FlowSessionRecordFactory`、Session Step/Context Provider、Flow 上下文字段和 `Station-Flow-Mvp-v0.1.md`。真实 Power Meter + Laser Source 已完成 Golden Flow；每个 Run 一份 Session，FileUploadGateway 补传成功，未声称 MES 已接通。

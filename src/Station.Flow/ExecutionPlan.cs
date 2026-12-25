@@ -38,6 +38,15 @@ public sealed record ResolvedBinding(
     ValueSchema? TargetSchema,
     FlowBindingConversion Conversion);
 
+public sealed record ResolvedCompensation(
+    ResolvedDeviceBinding Device,
+    ResolvedActionDescriptor Action,
+    IReadOnlyList<ResolvedBinding> InputBindings,
+    int? TimeoutMs,
+    bool OnFailure,
+    bool OnCancel,
+    bool OnUnknown);
+
 public sealed record ResolvedCondition(
     FlowConditionOperator Operator,
     ResolvedBinding Left,
@@ -69,7 +78,10 @@ public sealed record ExecutionNode(
     string? ResourceKey,
     bool ContinueOnError,
     string? SubFlowId,
-    string? SubFlowVersion);
+    string? SubFlowVersion,
+    ResolvedCompensation? Compensation = null,
+    IReadOnlyList<string>? BranchNodeIds = null,
+    bool ResourceLockDeclared = false);
 
 public sealed record ExecutionPlan(
     string StationId,

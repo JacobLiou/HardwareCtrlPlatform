@@ -8,7 +8,20 @@ public sealed record SessionStepRecord(
     int MaxAttempts,
     DateTimeOffset? StartedAtUtc,
     double? DurationMs,
-    string? Error);
+    string? Error,
+    string? NodeId = null,
+    string? ActionId = null,
+    string? DriverId = null,
+    string? DriverVersion = null,
+    string? RequestId = null,
+    string? Completion = null,
+    string? InputText = null,
+    string? OutputText = null,
+    string? ResourceKey = null,
+    string? ParentNodeId = null,
+    string? CompensationStatus = null,
+    string? CompensationRequestId = null,
+    string? CompensationError = null);
 
 /// <summary>
 /// Local-first session record (P5 traceability minimal set): run id, station / operator / recipe,
@@ -25,7 +38,8 @@ public sealed record SessionRecord(
     string Result,
     string? FaultReason,
     IReadOnlyList<SessionStepRecord> Steps,
-    IReadOnlyDictionary<string, object?>? Measurements = null)
+    IReadOnlyDictionary<string, object?>? Measurements = null,
+    IReadOnlyDictionary<string, string>? Context = null)
 {
     public TimeSpan Duration => CompletedAtUtc - StartedAtUtc;
 }

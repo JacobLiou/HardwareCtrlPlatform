@@ -53,6 +53,8 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Station Flow Contracts v0.1](spec/Station-Flow-Contracts-v0.1.md) | DAG、Binding、Alias、Station Bundle、Schema 与发布校验 |
 | [Station Flow Compiler v0.1](spec/Station-Flow-Compiler-v0.1.md) | 驱动/Schema/单位校验、稳定拓扑、资源冲突与 PlanHash |
 | [Station Flow Runtime v0.1](spec/Station-Flow-Runtime-v0.1.md) | RunContext、NodeTrace、顺序执行、Workflow 复用与重试语义 |
+| [Station Flow MVP v0.1](spec/Station-Flow-Mvp-v0.1.md) | 跨驱动 Golden Flow、Session 上下文、Alarm 互锁、补传与历史 |
+| [Station Flow Advanced v0.1](spec/Station-Flow-Advanced-v0.1.md) | 并行/Join、ResourceKey 锁、SubFlow、补偿与父子 Trace |
 
 ## 当前设计与工程指南
 

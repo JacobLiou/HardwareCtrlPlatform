@@ -89,5 +89,5 @@ ManifestSha256 必须是 64 位十六进制。示例中的 `aaaa.../bbbb...` 是
 
 - 不在此 Task 执行 Flow，不生成 ExecutionPlan，不调用设备
 - Driver Capability/Action 是否匹配将在 Flow Compiler 阶段结合 Driver Contract 校验
-- 并行调度、重试幂等、复杂条件求值和任意脚本不属于首版运行时承诺
+- 并行调度与补偿由 [Station Flow Advanced v0.1](Station-Flow-Advanced-v0.1.md) 定义；重试幂等、复杂条件求值和任意脚本不属于首版运行时承诺
 - 视图只保存抽象 ViewDefinition，不包含 WPF 类型或设备专用面板

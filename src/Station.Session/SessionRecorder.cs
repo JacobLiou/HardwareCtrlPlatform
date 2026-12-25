@@ -49,6 +49,10 @@ public sealed class SessionRecorder
     /// <summary>Optional provider invoked when a record is built (e.g. latest Good tag values).</summary>
     public Func<IReadOnlyDictionary<string, object?>?>? MeasurementsProvider { get; set; }
 
+    public Func<WorkflowRunTrace, IReadOnlyList<SessionStepRecord>>? StepRecordsProvider { get; set; }
+
+    public Func<IReadOnlyDictionary<string, string>?>? ContextProvider { get; set; }
+
     /// <summary>Raised after each save attempt (check <see cref="SessionSavedEventArgs.Success"/>).</summary>
     public event EventHandler<SessionSavedEventArgs>? SessionSaved;
 
@@ -80,7 +84,7 @@ public sealed class SessionRecorder
 
     private SessionRecord BuildRecord(WorkflowRunTrace trace)
     {
-        var steps = trace.Steps
+        var steps = StepRecordsProvider?.Invoke(trace) ?? trace.Steps
             .Select(s => new SessionStepRecord(
                 s.Name,
                 s.Status.ToString(),
@@ -112,6 +116,7 @@ public sealed class SessionRecorder
             trace.Result.ToString(),
             trace.Fault?.Reason,
             steps,
-            measurements);
+            measurements,
+            ContextProvider?.Invoke());
     }
 }
