@@ -171,7 +171,7 @@ public sealed class GenericTagBridgeTests
         var options = new PluginTagBridgeOptions(
             [
                 new PluginTagDefinition("PM-01.Power", "power.reading", TagAccess.Read, 100, 500, 100, "dBm", true, "value"),
-                new PluginTagDefinition("PM-01.Wavelength", "wavelength.setting", TagAccess.ReadWrite, 50, 500, 1000, "nm")
+                new PluginTagDefinition("PM-01.Wavelength", "wavelength.setting", TagAccess.ReadWrite, 50, 500, 5000, "nm")
             ],
             [new PluginEventTagDefinition("PM-01.State", "health.changed", "state", null, true)]);
         var store = new InMemoryTagStore();

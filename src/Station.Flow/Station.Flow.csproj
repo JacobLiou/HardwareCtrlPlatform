@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Station.Flow</RootNamespace>
+    <AssemblyName>Station.Flow</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+    <ProjectReference Include="..\Station.Flow.Contracts\Station.Flow.Contracts.csproj" />
+    <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
+    <ProjectReference Include="..\Station.Workflow\Station.Workflow.csproj" />
+  </ItemGroup>
+</Project>

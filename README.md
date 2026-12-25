@@ -44,6 +44,7 @@ pwsh -File scripts/Test-RepoLinks.ps1
 - `Station.Alarms / Session / Observability`：报警、local-first 追溯、上传与文件日志
 - `Station.App / Station.Shell`：WPF-UI FluentWindow/NavigationView/Card、统一设计系统、通用控件，以及可见的 `Plugin Debug` 动态驱动调试工作区
 - `Station.Flow.Contracts`：首版 DAG、Binding、Device Alias、Station Bundle 与发布校验器
+- `Station.Flow`：真实 Driver Contract 驱动的 Compiler、不可变 ExecutionPlan、顺序 Runtime、RunContext、NodeTrace 与 Workflow 复用
 
 当前实现指南见 [docs/design](docs/design/)，当前行为契约见 [docs/spec](docs/spec/)。
 

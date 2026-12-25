@@ -104,7 +104,8 @@
         "value": true,
         "defaultValue": true,
         "required": { "type": "boolean" },
-        "schema": { "$ref": "#/$defs/valueSchema" }
+        "schema": { "$ref": "#/$defs/valueSchema" },
+        "conversion": { "enum": ["none", "toString", "toNumber", "toBoolean", "json"] }
       }
     },
     "condition": {

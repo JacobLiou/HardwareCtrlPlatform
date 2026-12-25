@@ -38,6 +38,8 @@
 
 Binding 的 `TargetPath` 必填，可带 `Required`、`DefaultValue` 和 `ValueSchema`。Action 的 `OutputBindings` 将输出路径映射到 Flow Context 变量。
 
+类型不一致时必须显式声明 `Conversion=ToString/ToNumber/ToBoolean/Json`；单位不一致始终拒绝，不能通过转换静默改变物理含义。
+
 ## 4. Device Alias
 
 ```text

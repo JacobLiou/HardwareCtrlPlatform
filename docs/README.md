@@ -51,6 +51,8 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Generic Tag Bridge v0.1](spec/Generic-Tag-Bridge-v0.1.md) | Property/Event → Tag/Alarm、质量语义、Supersede 与 Secret 脱敏 |
 | [Plugin Debug UX v0.1](spec/Plugin-Debug-UX-v0.1.md) | 驱动选择、搜索、即时校验、历史、诊断中心与脱敏导出 |
 | [Station Flow Contracts v0.1](spec/Station-Flow-Contracts-v0.1.md) | DAG、Binding、Alias、Station Bundle、Schema 与发布校验 |
+| [Station Flow Compiler v0.1](spec/Station-Flow-Compiler-v0.1.md) | 驱动/Schema/单位校验、稳定拓扑、资源冲突与 PlanHash |
+| [Station Flow Runtime v0.1](spec/Station-Flow-Runtime-v0.1.md) | RunContext、NodeTrace、顺序执行、Workflow 复用与重试语义 |
 
 ## 当前设计与工程指南
 

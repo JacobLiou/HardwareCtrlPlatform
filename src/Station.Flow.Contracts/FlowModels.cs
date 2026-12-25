@@ -27,6 +27,15 @@ public enum FlowBindingSource
     SecretRef
 }
 
+public enum FlowBindingConversion
+{
+    None,
+    ToString,
+    ToNumber,
+    ToBoolean,
+    Json
+}
+
 public enum FlowConditionOperator
 {
     Equals,
@@ -88,7 +97,8 @@ public sealed record FlowBinding(
     JsonElement? Value = null,
     JsonElement? DefaultValue = null,
     bool Required = true,
-    ValueSchema? Schema = null);
+    ValueSchema? Schema = null,
+    FlowBindingConversion Conversion = FlowBindingConversion.None);
 
 public sealed record FlowCondition(
     FlowConditionOperator Operator,

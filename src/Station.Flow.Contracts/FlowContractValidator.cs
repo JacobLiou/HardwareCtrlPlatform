@@ -455,6 +455,11 @@ public static class FlowContractValidator
             errors.Add($"Binding '{binding.TargetPath}' has an unsupported schema type.");
         }
 
+        if (!Enum.IsDefined(binding.Conversion))
+        {
+            errors.Add($"Binding '{binding.TargetPath}' has an unsupported conversion.");
+        }
+
         switch (binding.Source)
         {
             case FlowBindingSource.Literal:
