@@ -45,6 +45,7 @@ pwsh -File scripts/Test-RepoLinks.ps1
 - `Station.App / Station.Shell`：WPF-UI FluentWindow/NavigationView/Card、统一设计系统、通用控件，以及可见的 `Plugin Debug` 动态驱动调试工作区
 - `Station.Flow.Contracts`：首版 DAG、Binding、Device Alias、Station Bundle 与发布校验器
 - `Station.Flow`：真实 Driver Contract 驱动的 Compiler、不可变 ExecutionPlan、顺序/并行 Runtime、RunContext、NodeTrace、Workflow 复用、Golden Flow MVP 与 SubFlow/补偿
+- `Station.Bundle`：不可变版本库、兼容性报告、原子激活/回滚与启动时 Plan 边界
 
 当前实现指南见 [docs/design](docs/design/)，当前行为契约见 [docs/spec](docs/spec/)。
 

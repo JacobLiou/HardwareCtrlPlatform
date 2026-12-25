@@ -10,3 +10,4 @@ ADR 保存长期有效的决策、原因和影响，不复制完整 PRD 或架�
 | [ADR-004](ADR-004-named-pipe-driver-ipc.md) | Accepted | 首版 Driver Host 使用 Named Pipes 与长度前缀 JSON |
 | [ADR-005](ADR-005-flow-dag-and-binding.md) | Accepted | 首版 Flow 使用 DAG 与声明式 Binding |
 | [ADR-006](ADR-006-flow-concurrency-and-compensation.md) | Accepted | 并行资源锁与 Unknown 不自动补偿 |
+| [ADR-007](ADR-007-station-bundle-release.md) | Accepted | 不可变 Station Bundle Release 与启动时 Plan |

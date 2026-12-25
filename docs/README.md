@@ -55,6 +55,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Station Flow Runtime v0.1](spec/Station-Flow-Runtime-v0.1.md) | RunContext、NodeTrace、顺序执行、Workflow 复用与重试语义 |
 | [Station Flow MVP v0.1](spec/Station-Flow-Mvp-v0.1.md) | 跨驱动 Golden Flow、Session 上下文、Alarm 互锁、补传与历史 |
 | [Station Flow Advanced v0.1](spec/Station-Flow-Advanced-v0.1.md) | 并行/Join、ResourceKey 锁、SubFlow、补偿与父子 Trace |
+| [Station Bundle Publishing v0.1](spec/Station-Bundle-Publishing-v0.1.md) | 不可变 Release、兼容性报告、激活、回滚与启动时 Plan |
 
 ## 当前设计与工程指南
 

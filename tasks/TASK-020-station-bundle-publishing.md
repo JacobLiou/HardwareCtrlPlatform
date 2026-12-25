@@ -1,6 +1,6 @@
 # TASK-020：Station Bundle 版本发布与回滚
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase D
 - 依赖：TASK-019
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-25 实际执行：
+
+```text
+[x] dotnet test tests/Station.Bundle.Tests/Station.Bundle.Tests.csproj --nologo
+    PASS — 11 tests：不可变 Release、幂等、冲突、篡改拒绝、路径越界、并发发布、兼容性报告、激活失败保留旧版本、启动时 Plan
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 283 local links in 93 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 374 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`Station.Bundle`、`StationBundleFileStore`、Release/Active/History、兼容性报告和 ADR-007。发布/激活/回滚均通过真实 Driver Contract Compiler 与 Bundle/Plan 哈希校验；活跃 Run 固定使用启动时 Plan。
