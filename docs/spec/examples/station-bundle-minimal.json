@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "0.1",
+  "stationId": "ST-01",
+  "version": "1.0.0",
+  "displayName": "Station Power And Laser Example",
+  "packageRoot": "drivers",
+  "driverPackages": [
+    {
+      "driverId": "simulator.power-meter",
+      "driverVersion": "1.0.0",
+      "contractVersion": "0.1",
+      "manifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "driverId": "simulator.laser-source",
+      "driverVersion": "1.0.0",
+      "contractVersion": "0.1",
+      "manifestSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "instances": [
+    { "instanceId": "PM-01", "driverId": "simulator.power-meter", "driverVersion": "1.0.0" },
+    { "instanceId": "TLS-01", "driverId": "simulator.laser-source", "driverVersion": "1.0.0" }
+  ],
+  "aliases": [
+    { "alias": "METER_A", "deviceInstanceId": "PM-01" },
+    { "alias": "LASER_A", "deviceInstanceId": "TLS-01" }
+  ],
+  "flows": [
+    {
+      "schemaVersion": "0.1",
+      "flowId": "station-power",
+      "version": "1.0.0",
+      "displayName": "Power measurement and laser enable",
+      "entryNodeId": "start",
+      "nodes": [
+        { "nodeId": "start", "kind": "start", "nextNodeId": "read" },
+        {
+          "nodeId": "read",
+          "kind": "action",
+          "deviceAlias": "METER_A",
+          "actionId": "power.read",
+          "inputBindings": [
+            { "targetPath": "channel", "source": "literal", "value": 0 }
+          ],
+          "outputBindings": { "value": "powerValue" },
+          "nextNodeId": "data"
+        },
+        {
+          "nodeId": "data",
+          "kind": "data",
+          "operation": "select",
+          "inputBindings": [
+            { "targetPath": "value", "source": "nodeOutput", "sourceNodeId": "read", "sourcePath": "value" }
+          ],
+          "outputBindings": { "selected": "powerValue" },
+          "nextNodeId": "set"
+        },
+        {
+          "nodeId": "set",
+          "kind": "action",
+          "deviceAlias": "METER_A",
+          "actionId": "wavelength.set",
+          "inputBindings": [
+            { "targetPath": "wavelengthNm", "source": "recipe", "sourcePath": "wavelengthNm" }
+          ],
+          "nextNodeId": "laser"
+        },
+        {
+          "nodeId": "laser",
+          "kind": "action",
+          "deviceAlias": "LASER_A",
+          "actionId": "output.set",
+          "inputBindings": [
+            { "targetPath": "enabled", "source": "literal", "value": true }
+          ],
+          "dependsOn": ["set"],
+          "nextNodeId": "end"
+        },
+        { "nodeId": "end", "kind": "end" }
+      ]
+    }
+  ],
+  "tags": [
+    { "tagId": "PM-01.Power", "propertyId": "power.reading", "access": "read", "unit": "dBm", "valuePath": "value" }
+  ],
+  "alarms": [
+    {
+      "alarmId": "PowerHigh",
+      "sourceTagId": "PM-01.Power",
+      "kind": "threshold",
+      "comparator": "above",
+      "high": -15,
+      "message": "Power above threshold"
+    }
+  ],
+  "recipes": [
+    {
+      "recipeId": "default",
+      "version": "1.0.0",
+      "parameters": { "wavelengthNm": { "type": "number", "unit": "nm" } },
+      "defaults": { "wavelengthNm": 1550 }
+    }
+  ],
+  "views": [
+    { "viewId": "main", "kind": "flow", "title": "Power and Laser", "target": "station-power" }
+  ],
+  "secrets": [
+    { "name": "udl-token", "provider": "Environment", "reference": "UDL_TOKEN" }
+  ]
+}

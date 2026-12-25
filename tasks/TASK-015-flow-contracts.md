@@ -1,6 +1,6 @@
 # TASK-015：Flow、Binding、Alias 与 Station Bundle 契约
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase C
 - 依赖：TASK-014
 - 权威上下文：[PM 产品规划](../docs/prd/PM产品规划.md)、[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,19 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-24 实际执行：
+
+```text
+[x] dotnet test tests/Station.Flow.Contracts.Tests/Station.Flow.Contracts.Tests.csproj --nologo
+    PASS — 13 tests：跨驱动 Flow、Alias 换绑、循环、依赖、Secret、驱动锁、SubFlow、Condition、Loader、示例与依赖守卫
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 249 local links in 86 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 329 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+```
+
+产物：`Station.Flow.Contracts`、`FlowContractValidator`、`FlowContractLoader`、`station-bundle-v0.1.schema.json`、`station-bundle-minimal.json` 和 ADR-005。首版 DAG/Binding/Alias/StationBundle 已冻结，Compiler/ExecutionPlan/Runtime 留给后续 Task。

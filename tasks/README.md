@@ -38,7 +38,7 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 
 | Task | 状态 | 主题 | Gate |
 |---|---|---|---|
-| [TASK-015](TASK-015-flow-contracts.md) | Pending | Flow、Binding、Alias 与 Station Bundle 契约 | Flow 可描述 |
+| [TASK-015](TASK-015-flow-contracts.md) | Completed | Flow、Binding、Alias 与 Station Bundle 契约 | Flow 可描述 |
 | [TASK-016](TASK-016-flow-compiler.md) | Pending | Flow Validator、Compiler 与 ExecutionPlan | 发布前可校验 |
 | [TASK-017](TASK-017-flow-runtime-mvp.md) | Pending | 顺序 Flow Runtime 与 Workflow 复用 | 基础积木可运行 |
 | [TASK-018](TASK-018-flow-trace-session.md) | Pending | Flow Trace、Session、Alarm 与跨驱动 MVP | 跨驱动闭环 |

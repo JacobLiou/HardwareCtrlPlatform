@@ -161,7 +161,8 @@ public sealed class PluginContractTests
             Path.Combine(AppContext.BaseDirectory, "Schemas"),
             "*.schema.json");
 
-        Assert.Equal(3, schemaFiles.Length);
+        Assert.True(schemaFiles.Length >= 3);
+        Assert.Contains(schemaFiles, file => Path.GetFileName(file) == "station-bundle-v0.1.schema.json");
         foreach (var schemaFile in schemaFiles)
         {
             using var schema = JsonDocument.Parse(File.ReadAllText(schemaFile));
