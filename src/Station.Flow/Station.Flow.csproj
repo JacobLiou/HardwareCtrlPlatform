@@ -10,5 +10,6 @@
     <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
     <ProjectReference Include="..\Station.Workflow\Station.Workflow.csproj" />
     <ProjectReference Include="..\Station.Session\Station.Session.csproj" />
+    <ProjectReference Include="..\Station.Security\Station.Security.csproj" />
   </ItemGroup>
 </Project>

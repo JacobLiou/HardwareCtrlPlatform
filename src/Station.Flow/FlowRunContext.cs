@@ -9,6 +9,7 @@ public sealed class FlowRunContext
 {
     private readonly ConcurrentDictionary<string, JsonElement?> _variables = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, JsonElement?> _nodeOutputs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, string> _secrets = new(StringComparer.OrdinalIgnoreCase);
 
     public FlowRunContext(
         string planHash,
@@ -24,7 +25,11 @@ public sealed class FlowRunContext
         Recipe = recipe ?? new Dictionary<string, JsonElement?>();
         Tags = tags ?? new Dictionary<string, JsonElement?>();
         Events = events ?? new Dictionary<string, JsonElement?>();
-        Secrets = secrets ?? new Dictionary<string, string>();
+        foreach (var secret in secrets ?? new Dictionary<string, string>())
+        {
+            _secrets[secret.Key] = secret.Value;
+        }
+
         Actor = actor ?? "flow-runtime";
         StartedAtUtc = DateTimeOffset.UtcNow;
     }
@@ -34,7 +39,7 @@ public sealed class FlowRunContext
     public IReadOnlyDictionary<string, JsonElement?> Recipe { get; }
     public IReadOnlyDictionary<string, JsonElement?> Tags { get; }
     public IReadOnlyDictionary<string, JsonElement?> Events { get; }
-    public IReadOnlyDictionary<string, string> Secrets { get; }
+    public IReadOnlyDictionary<string, string> Secrets => new Dictionary<string, string>(_secrets, StringComparer.OrdinalIgnoreCase);
     public string Actor { get; }
     public DateTimeOffset StartedAtUtc { get; }
     public IReadOnlyDictionary<string, JsonElement?> Variables => new Dictionary<string, JsonElement?>(_variables, StringComparer.OrdinalIgnoreCase);
@@ -54,6 +59,8 @@ public sealed class FlowRunContext
             actor: actor);
 
     public void SetVariable(string name, JsonElement? value) => _variables[name] = value;
+
+    public void SetSecret(string name, string value) => _secrets[name] = value;
 
     public void SetNodeOutput(string nodeId, JsonElement? value) => _nodeOutputs[nodeId] = value;
 

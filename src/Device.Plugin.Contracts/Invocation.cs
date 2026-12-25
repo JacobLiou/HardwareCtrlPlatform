@@ -48,7 +48,8 @@ public sealed record InvocationContext(
     Guid? RunId = null,
     string? NodeId = null,
     string? Actor = null,
-    string? DeviceAlias = null);
+    string? DeviceAlias = null,
+    [property: JsonIgnore] IReadOnlyDictionary<string, string>? SecretValues = null);
 
 public sealed record InvokeRequest(
     string RequestId,

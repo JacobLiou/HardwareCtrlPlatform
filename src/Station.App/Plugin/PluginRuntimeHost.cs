@@ -47,7 +47,7 @@ public sealed class PluginRuntimeHost : IAsyncDisposable
 
         var packageRoot = ResolvePackageRoot();
         var catalog = new DriverPackageCatalog();
-        catalog.Scan(packageRoot);
+        catalog.Scan(packageRoot, PackageTrustConfiguration.Create(_configuration));
         var package = SelectPackage(catalog);
         var instances = new DeviceInstanceRegistry(catalog);
         var instanceId = _instanceIdOverride ?? _configuration["Plugin:InstanceId"] ?? DefaultInstancesFor(package.DriverId)[0];
@@ -100,7 +100,7 @@ public sealed class PluginRuntimeHost : IAsyncDisposable
     public IReadOnlyList<DriverPackageInfo> DiscoverDrivers()
     {
         var catalog = new DriverPackageCatalog();
-        catalog.Scan(ResolvePackageRoot());
+        catalog.Scan(ResolvePackageRoot(), PackageTrustConfiguration.Create(_configuration));
         return catalog.Packages;
     }
 

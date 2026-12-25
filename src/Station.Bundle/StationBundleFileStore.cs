@@ -6,6 +6,7 @@ using Device.Plugin.Contracts;
 using Station.Flow;
 using Station.Flow.Contracts;
 using Station.Semantics;
+using Station.Security;
 
 namespace Station.Bundle;
 
@@ -15,12 +16,17 @@ public sealed class StationBundleFileStore : IStationBundleStore
 
     private readonly string _root;
     private readonly SemanticProfileRegistry? _semanticProfiles;
+    private readonly IBundleTrustPolicy? _bundleTrust;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _stationLocks = new(StringComparer.OrdinalIgnoreCase);
 
-    public StationBundleFileStore(string rootDirectory, SemanticProfileRegistry? semanticProfiles = null)
+    public StationBundleFileStore(
+        string rootDirectory,
+        SemanticProfileRegistry? semanticProfiles = null,
+        IBundleTrustPolicy? bundleTrust = null)
     {
         _root = Path.GetFullPath(rootDirectory);
         _semanticProfiles = semanticProfiles;
+        _bundleTrust = bundleTrust;
     }
 
     public async Task<StationBundlePublication> PublishAsync(
@@ -329,6 +335,23 @@ public sealed class StationBundleFileStore : IStationBundleStore
     {
         var publication = await ReadPublicationAsync(stationId, version, cancellationToken).ConfigureAwait(false);
         _ = await GetAsync(stationId, version, cancellationToken).ConfigureAwait(false);
+        if (_bundleTrust is not null)
+        {
+            var bundleJson = await File.ReadAllTextAsync(
+                Path.Combine(VersionDirectory(stationId, version), "station-bundle.json"),
+                cancellationToken);
+            var decision = _bundleTrust.Validate(new StationBundleTrustRequest(
+                stationId,
+                version,
+                VersionDirectory(stationId, version),
+                bundleJson,
+                publication.BundleSha256));
+            if (!decision.Allowed)
+            {
+                throw new PackageTrustException(decision.Reason);
+            }
+        }
+
         foreach (var key in publication.PlanHashes.Keys)
         {
             var parts = key.Split('@', 2);

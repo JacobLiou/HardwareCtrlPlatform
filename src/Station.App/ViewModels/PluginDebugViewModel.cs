@@ -8,12 +8,14 @@ using Device.Plugin.Contracts;
 using Device.Plugin.Runtime;
 using Station.Alarms;
 using Station.App.Plugin;
+using Station.Security;
 
 namespace Station.App.ViewModels;
 
 public partial class PluginDebugViewModel : ObservableObject, IDisposable
 {
     private readonly PluginRuntimeHost _host;
+    private readonly IOperationAuthorizer? _authorization;
     private readonly DispatcherTimer? _heartbeatTimer;
     private readonly EventHandler<AlarmChangeEventArgs>? _alarmChangedHandler;
     private CancellationTokenSource? _executionCts;
@@ -22,9 +24,10 @@ public partial class PluginDebugViewModel : ObservableObject, IDisposable
     private IReadOnlyList<PluginPropertyItem> _allProperties = [];
     private IReadOnlyList<PluginEventItem> _allEvents = [];
 
-    public PluginDebugViewModel(PluginRuntimeHost host, bool startHeartbeatTimer = true)
+    public PluginDebugViewModel(PluginRuntimeHost host, bool startHeartbeatTimer = true, IOperationAuthorizer? authorization = null)
     {
         _host = host;
+        _authorization = authorization;
         if (host.Instance is null || host.Invoker is null || host.Endpoint is null)
         {
             throw new InvalidOperationException("Plugin runtime host must be started before creating the debug view model.");
@@ -120,6 +123,7 @@ public partial class PluginDebugViewModel : ObservableObject, IDisposable
         IsBusy = true;
         try
         {
+            _authorization?.Require(SecurityOperation.Configure, SelectedDriver.DriverId);
             StopEvents();
             StatusText = "Starting selected driver...";
             await _host.SelectDriverAsync(
@@ -182,6 +186,7 @@ public partial class PluginDebugViewModel : ObservableObject, IDisposable
         _executionCts = new CancellationTokenSource();
         try
         {
+            _authorization?.Require(SecurityOperation.DebugInvoke, SelectedAction.Descriptor.Id);
             var action = SelectedAction.Descriptor;
             var request = new InvokeRequest(
                 Guid.NewGuid().ToString("N"),
@@ -192,7 +197,7 @@ public partial class PluginDebugViewModel : ObservableObject, IDisposable
                     InvocationCallerKind.Debug,
                     _host.Instance.Definition.EffectiveResourceKey,
                     NodeId: "plugin-debug",
-                    Actor: "plugin-debug"),
+                    Actor: _authorization?.CurrentOperator.Subject ?? "plugin-debug"),
                 DateTimeOffset.UtcNow.AddMilliseconds(
                     action.SuggestedTimeoutMs is { } suggested
                         ? Math.Max(suggested, _host.DebugTimeoutMs)

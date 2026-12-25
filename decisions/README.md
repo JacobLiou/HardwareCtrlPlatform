@@ -13,3 +13,4 @@ ADR 保存长期有效的决策、原因和影响，不复制完整 PRD 或架�
 | [ADR-007](ADR-007-station-bundle-release.md) | Accepted | 不可变 Station Bundle Release 与启动时 Plan |
 | [ADR-008](ADR-008-studio-production-separation.md) | Accepted | Studio 编辑与生产运行分离 |
 | [ADR-009](ADR-009-semantic-profiles.md) | Accepted | Semantic Profile 只从真实契约派生 |
+| [ADR-010](ADR-010-rbac-secret-trust.md) | Accepted | 本地可用生产、最小权限与显式信任边界 |

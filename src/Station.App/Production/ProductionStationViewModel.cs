@@ -8,6 +8,8 @@ using Station.Alarms;
 using Station.App.ViewModels;
 using Station.Bundle;
 using Station.Flow;
+using Station.Flow.Contracts;
+using Station.Security;
 using Station.Session;
 using Station.Workflow;
 
@@ -23,6 +25,9 @@ public partial class ProductionStationViewModel : ObservableObject
     private readonly Func<string, string, DriverCapabilityDocument?> _resolveDriver;
     private readonly string _defaultBundlePath;
     private readonly SessionHistoryViewModel? _sessionHistory;
+    private readonly IOperationAuthorizer? _authorization;
+    private readonly ISecretResolver? _secretResolver;
+    private readonly string _actor;
     private FlowStationWorkflow? _workflow;
     private SessionRecorder? _recorder;
     private ExecutionPlan? _activePlan;
@@ -36,7 +41,9 @@ public partial class ProductionStationViewModel : ObservableObject
         IOptions<SessionOptions> sessionOptions,
         Func<string, string, DriverCapabilityDocument?> resolveDriver,
         string defaultBundlePath,
-        SessionHistoryViewModel? sessionHistory = null)
+        SessionHistoryViewModel? sessionHistory = null,
+        IOperationAuthorizer? authorization = null,
+        ISecretResolver? secretResolver = null)
     {
         _bundles = bundles;
         _drivers = drivers;
@@ -46,6 +53,9 @@ public partial class ProductionStationViewModel : ObservableObject
         _resolveDriver = resolveDriver;
         _defaultBundlePath = defaultBundlePath;
         _sessionHistory = sessionHistory;
+        _authorization = authorization;
+        _secretResolver = secretResolver;
+        _actor = authorization?.CurrentOperator.Subject ?? "local-operator";
     }
 
     [ObservableProperty] private string _activeVersionText = "Active: -";
@@ -117,7 +127,7 @@ public partial class ProductionStationViewModel : ObservableObject
         _activePlan = plan;
         ActiveVersionText = $"Active: {active.Version}";
         FlowText = $"Flow: {plan.FlowId}@{plan.FlowVersion}";
-        BuildWorkflow(plan, subPlans);
+        BuildWorkflow(plan, subPlans, bundle);
         RefreshState();
     }
 
@@ -133,6 +143,7 @@ public partial class ProductionStationViewModel : ObservableObject
         InterlockText = string.Empty;
         try
         {
+            _authorization?.Require(SecurityOperation.ProductionWrite, _activePlan?.PlanHash);
             await _drivers.EnsureStartedAsync(_activePlan!);
             await _workflow.StartAsync();
             if (_recorder?.LastSave is { } save)
@@ -209,7 +220,8 @@ public partial class ProductionStationViewModel : ObservableObject
 
     private void BuildWorkflow(
         ExecutionPlan plan,
-        IReadOnlyDictionary<string, ExecutionPlan> subPlans)
+        IReadOnlyDictionary<string, ExecutionPlan> subPlans,
+        StationBundle bundle)
     {
         var instances = new DeviceInstanceRegistry(_drivers.Catalog);
         foreach (var device in plan.Aliases.Values)
@@ -229,7 +241,10 @@ public partial class ProductionStationViewModel : ObservableObject
         _workflow = new FlowStationWorkflow(
             runtime,
             plan,
-            interlocks: _alarmEngine is null ? null : [new NoActiveAlarmsInterlock(_alarmEngine)]);
+            interlocks: _alarmEngine is null ? null : [new NoActiveAlarmsInterlock(_alarmEngine)],
+            secretDefinitions: bundle.SecretDefinitions.ToDictionary(secret => secret.Name, StringComparer.OrdinalIgnoreCase),
+            secretResolver: _secretResolver,
+            actor: _actor);
         _workflow.StateChanged += (_, _) => OnUi(RefreshState);
         _workflow.StepTraceChanged += (_, _) => OnUi(RefreshState);
         _recorder = FlowSessionRecordFactory.CreateRecorder(
@@ -237,6 +252,12 @@ public partial class ProductionStationViewModel : ObservableObject
             _sessionStore,
             _sessionOptions,
             plan);
+        _recorder.Metadata = _recorder.Metadata with
+        {
+            OperatorId = _actor,
+            RecipeName = bundle.RecipeDefinitions.FirstOrDefault()?.RecipeId,
+            RecipeVersion = bundle.RecipeDefinitions.FirstOrDefault()?.Version
+        };
         _recorder.SessionSaved += (_, args) => OnUi(() =>
         {
             SessionText = args.Success

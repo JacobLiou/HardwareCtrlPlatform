@@ -12,6 +12,7 @@ using Station.App.Production;
 using Station.Bundle;
 using Station.Flow;
 using Station.Flow.Contracts;
+using Station.Security;
 using Station.Session;
 using Station.Workflow;
 
@@ -168,6 +169,67 @@ public sealed class ProductionStudioTests
     }
 
     [Fact]
+    public async Task Studio_OperatorCannotPublishAndAuditIsWritten()
+    {
+        var auditPath = Path.Combine(Path.GetTempPath(), "studio-security-" + Guid.NewGuid().ToString("N") + ".jsonl");
+        var fixture = CreateFixture(authorization: new OperationAuthorizationPolicy(
+            new SecurityAuditLog(auditPath),
+            OperatorIdentity.LocalOperator));
+        try
+        {
+            await fixture.Studio.InitializeAsync();
+            await fixture.Studio.PublishCommand.ExecuteAsync(null);
+
+            Assert.Empty(fixture.Studio.Releases);
+            Assert.Contains("PublishBundle", fixture.Studio.StatusText);
+            Assert.Contains("PublishBundle", await File.ReadAllTextAsync(auditPath));
+        }
+        finally
+        {
+            Delete(fixture.Root);
+            if (File.Exists(auditPath))
+            {
+                File.Delete(auditPath);
+            }
+        }
+    }
+
+    [Fact]
+    public void AlarmEngine_OperatorShelveIsDeniedAndAudited()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "alarm-security-" + Guid.NewGuid().ToString("N"));
+        var auditPath = Path.Combine(root, "security-audit.jsonl");
+        try
+        {
+            var policy = new OperationAuthorizationPolicy(new SecurityAuditLog(auditPath), OperatorIdentity.LocalOperator);
+            var tags = new InMemoryTagStore();
+            var engine = new AlarmEngine(
+                tags,
+                new[]
+                {
+                    new AlarmDefinition
+                    {
+                        AlarmId = "PowerHigh",
+                        SourceTagId = "PM-01.Power",
+                        Kind = AlarmKind.Threshold,
+                        Comparator = AlarmComparator.Above,
+                        High = -15
+                    }
+                },
+                authorization: policy);
+            tags.Publish(new TagSnapshot("PM-01.Power", -10.0, "dBm", TagQuality.Good, DateTimeOffset.UtcNow));
+
+            Assert.Throws<OperationAuthorizationException>(() => engine.TryShelve("PowerHigh", TimeSpan.FromSeconds(60)));
+            Assert.Single(engine.ActiveAlarms);
+            Assert.Contains("ShelveAlarm", File.ReadAllText(auditPath));
+        }
+        finally
+        {
+            Delete(root);
+        }
+    }
+
+    [Fact]
     public async Task ProductionDriverHostManager_StartsAndStopsBothDrivers()
     {
         var configuration = new ConfigurationBuilder()
@@ -189,7 +251,7 @@ public sealed class ProductionStudioTests
         Assert.Empty(manager.ProcessIds);
     }
 
-    private static Fixture CreateFixture(bool withAlarm = false)
+    private static Fixture CreateFixture(bool withAlarm = false, IOperationAuthorizer? authorization = null)
     {
         var root = Path.Combine(Path.GetTempPath(), "production-studio-" + Guid.NewGuid().ToString("N"));
         var endpoint = new RecordingEndpoint();
@@ -220,7 +282,12 @@ public sealed class ProductionStudioTests
             sessionOptions,
             drivers.ResolveContract,
             DefaultBundlePath());
-        var studio = new StationStudioViewModel(bundleStore, production, drivers.ResolveContract, DefaultBundlePath());
+        var studio = new StationStudioViewModel(
+            bundleStore,
+            production,
+            drivers.ResolveContract,
+            DefaultBundlePath(),
+            authorization: authorization);
         return new Fixture(root, production, studio, endpoint, sessionStore, tags);
     }
 

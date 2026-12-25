@@ -28,7 +28,7 @@
 - Tag、Event、Secret 的只读访问值
 - NodeOutputs 和 Flow Variables
 
-Binding 支持 Literal、Recipe、Tag、Event、NodeOutput、Context、SecretRef，以及显式 ToString/ToNumber/ToBoolean/Json 转换。Action 输出保存为 NodeOutput，OutputBindings 将输出路径写入 Flow Variables。
+Binding 支持 Literal、Recipe、Tag、Event、NodeOutput、Context、SecretRef，以及显式 ToString/ToNumber/ToBoolean/Json 转换。Action 输出保存为 NodeOutput，OutputBindings 将输出路径写入 Flow Variables。FlowStationWorkflow 按节点 InstanceId 解析 SecretRef，失败/取消/超时节点也保留脱敏 InputText，详见 [Security / Secret / Trust v0.1](Security-Secret-Trust-v0.1.md)。
 
 ## 3. NodeTrace
 

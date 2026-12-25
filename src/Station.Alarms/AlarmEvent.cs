@@ -22,7 +22,8 @@ public sealed record AlarmEvent(
     AlarmSeverity Severity,
     AlarmEventKind EventKind,
     DateTimeOffset TimestampUtc,
-    string? Detail)
+    string? Detail,
+    string? Actor = null)
 {
     [JsonIgnore]
     public string KindText => EventKind.ToString();

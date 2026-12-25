@@ -20,6 +20,7 @@ using Station.Observability;
 using Station.Session;
 using Station.Workflow;
 using Station.Semantics;
+using Station.Security;
 
 namespace Station.App;
 
@@ -95,6 +96,39 @@ public partial class App : System.Windows.Application
                 services.AddDevicePlatform(context.Configuration);
                 services.AddStationSession(context.Configuration);
                 services.AddSessionUpload(context.Configuration);
+                services.AddSingleton<ISecurityAuditSink>(sp => new SecurityAuditLog(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HardwareCtrlPlatform", "security-audit.jsonl")));
+                services.AddSingleton<IOperationAuthorizer>(sp =>
+                {
+                    var role = Enum.TryParse<OperatorRole>(context.Configuration["Security:DefaultRole"], true, out var parsed)
+                        ? parsed
+                        : OperatorRole.Operator;
+                    return new OperationAuthorizationPolicy(
+                        sp.GetRequiredService<ISecurityAuditSink>(),
+                        new OperatorIdentity(
+                            context.Configuration["Security:Subject"] ?? "local-operator",
+                            context.Configuration["Security:DisplayName"] ?? "Local Operator",
+                            role));
+                });
+                services.AddSingleton(sp =>
+                {
+                    var allowed = context.Configuration.GetSection("Secrets:AllowedInstances")
+                        .GetChildren()
+                        .ToDictionary(
+                            section => section.Key,
+                            section => (IReadOnlyCollection<string>)section.GetChildren().Select(child => child.Value ?? string.Empty).ToArray(),
+                            StringComparer.OrdinalIgnoreCase);
+                    return new SecretAccessPolicy(allowed);
+                });
+                services.AddSingleton<ISecretStore>(sp => new DpapiSecretStore(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HardwareCtrlPlatform", "secrets")));
+                services.AddSingleton<ISecretAccessAuditSink>(sp => new SecretAccessAuditLog(
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HardwareCtrlPlatform", "secret-audit.jsonl")));
+                services.AddSingleton<ISecretResolver>(sp => new SecretRefResolver(
+                    sp.GetRequiredService<ISecretStore>(),
+                    sp.GetRequiredService<SecretAccessPolicy>(),
+                    sp.GetRequiredService<ISecretAccessAuditSink>()));
+                services.AddSingleton<SecretAdministrationService>();
                 services.AddAlarmPlatform(context.Configuration);
                 services.AddSingleton(sp => new TagPollingExclusions(
                     sp.GetRequiredService<PluginRuntimeHost>().SupersededLegacyTagIds));
@@ -112,7 +146,8 @@ public partial class App : System.Windows.Application
                     sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract));
                 services.AddSingleton(sp => new StationBundleFileStore(
                     Path.Combine(AppContext.BaseDirectory, "bundles"),
-                    sp.GetService<SemanticProfileRegistry>()));
+                    sp.GetService<SemanticProfileRegistry>(),
+                    PackageTrustConfiguration.CreateBundlePolicy(context.Configuration)));
                 services.AddSingleton<IStationBundleStore>(sp => sp.GetRequiredService<StationBundleFileStore>());
                 services.AddSingleton<ProductionDriverHostManager>();
                 services.AddSingleton<IProductionDriverEndpoints>(sp => sp.GetRequiredService<ProductionDriverHostManager>());
@@ -124,12 +159,15 @@ public partial class App : System.Windows.Application
                     sp.GetRequiredService<IOptions<SessionOptions>>(),
                     (driverId, version) => sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract(driverId, version),
                     Path.Combine(AppContext.BaseDirectory, "station-bundle.json"),
-                    sp.GetService<SessionHistoryViewModel>()));
+                    sp.GetService<SessionHistoryViewModel>(),
+                    sp.GetService<IOperationAuthorizer>(),
+                    sp.GetService<ISecretResolver>()));
                 services.AddSingleton(sp => new StationStudioViewModel(
                     sp.GetRequiredService<IStationBundleStore>(),
                     sp.GetRequiredService<ProductionStationViewModel>(),
                     (driverId, version) => sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract(driverId, version),
-                    Path.Combine(AppContext.BaseDirectory, "station-bundle.json")));
+                    Path.Combine(AppContext.BaseDirectory, "station-bundle.json"),
+                    authorization: sp.GetService<IOperationAuthorizer>()));
                 services.AddSingleton(sp => new MainShellViewModel(
                     sp.GetRequiredService<MainViewModel>(),
                     sp.GetRequiredService<DeviceDebugViewModel>(),

@@ -58,6 +58,7 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Station Bundle Publishing v0.1](spec/Station-Bundle-Publishing-v0.1.md) | 不可变 Release、兼容性报告、激活、回滚与启动时 Plan |
 | [Station Studio HMI v0.1](spec/Station-Studio-HMI-v0.1.md) | Structured/Canvas 编辑、生产 HMI、运行中版本冻结与真实验收 |
 | [Semantic Profiles v0.1](spec/Semantic-Profiles-v0.1.md) | 真实契约派生、替换影响分析、发布告警与跨驱动替换证据 |
+| [Security / Secret / Trust v0.1](spec/Security-Secret-Trust-v0.1.md) | RBAC、SecretRef、DPAPI、包/Bundle 哈希签名与审计 |
 
 ## 当前设计与工程指南
 

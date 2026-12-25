@@ -6,6 +6,7 @@ using Device.Plugin.Contracts;
 using Station.Bundle;
 using Station.Flow;
 using Station.Flow.Contracts;
+using Station.Security;
 
 namespace Station.App.Production;
 
@@ -16,6 +17,7 @@ public partial class StationStudioViewModel : ObservableObject
     private readonly Func<string, string, DriverCapabilityDocument?> _resolveDriver;
     private readonly string _defaultBundlePath;
     private readonly string _actor;
+    private readonly IOperationAuthorizer? _authorization;
     private bool _jsonEdited;
 
     public StationStudioViewModel(
@@ -23,13 +25,15 @@ public partial class StationStudioViewModel : ObservableObject
         ProductionStationViewModel production,
         Func<string, string, DriverCapabilityDocument?> resolveDriver,
         string defaultBundlePath,
-        string actor = "studio")
+        string actor = "studio",
+        IOperationAuthorizer? authorization = null)
     {
         _bundles = bundles;
         _production = production;
         _resolveDriver = resolveDriver;
         _defaultBundlePath = defaultBundlePath;
-        _actor = actor;
+        _actor = authorization?.CurrentOperator.Subject ?? actor;
+        _authorization = authorization;
     }
 
     [ObservableProperty] private StationBundle? _draft;
@@ -95,6 +99,7 @@ public partial class StationStudioViewModel : ObservableObject
 
         try
         {
+            _authorization?.Require(SecurityOperation.PublishBundle, Draft!.StationId);
             var publication = await _bundles.PublishAsync(Draft!, _resolveDriver, _actor);
             await RefreshReleasesAsync();
             SelectedRelease = publication;
@@ -120,6 +125,7 @@ public partial class StationStudioViewModel : ObservableObject
 
         try
         {
+            _authorization?.Require(SecurityOperation.ActivateBundle, SelectedRelease.StationId);
             await _bundles.ActivateAsync(SelectedRelease.StationId, SelectedRelease.Version, _actor);
             await _production.ReloadActiveAsync();
             await RefreshActiveAsync();
@@ -136,6 +142,7 @@ public partial class StationStudioViewModel : ObservableObject
     {
         try
         {
+            _authorization?.Require(SecurityOperation.RollbackBundle, "ST-01");
             var version = SelectedRelease?.Version ?? (await _bundles.GetActiveReleaseAsync("ST-01"))?.Version;
             if (version is null)
             {

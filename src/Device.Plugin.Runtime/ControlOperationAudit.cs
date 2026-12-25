@@ -80,6 +80,7 @@ public static class ControlOperationAuditEntryFactory
 
         var secrets = GetSecrets(instance)
             .Concat(additionalSecrets ?? [])
+            .Concat(request.Context.SecretValues?.Values ?? Enumerable.Empty<string>())
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToArray();
         return new ControlOperationAuditEntry(

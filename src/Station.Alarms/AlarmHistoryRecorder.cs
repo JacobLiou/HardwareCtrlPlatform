@@ -36,7 +36,8 @@ public sealed class AlarmHistoryRecorder
                 e.Alarm.Definition.Severity,
                 ToEventKind(e.Kind),
                 DateTimeOffset.UtcNow,
-                e.Detail ?? e.Alarm.TriggerText));
+                e.Detail ?? e.Alarm.TriggerText,
+                e.Actor));
         }
         catch (Exception ex)
         {

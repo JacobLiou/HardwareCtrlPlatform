@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Device.Plugin.Contracts;
+using Station.Security;
 
 namespace Device.Plugin.Runtime;
 
@@ -29,7 +30,7 @@ public sealed class DriverPackageCatalog
         .ThenBy(package => package.DriverVersion, StringComparer.Ordinal)
         .ToArray();
 
-    public void Scan(string rootDirectory)
+    public void Scan(string rootDirectory, IDriverPackageTrustPolicy? trustPolicy = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootDirectory);
         if (!Directory.Exists(rootDirectory))
@@ -51,6 +52,21 @@ public sealed class DriverPackageCatalog
             {
                 var contract = DriverContractLoader.Load(manifestPath);
                 var package = CreatePackageInfo(contract, manifestPath);
+                if (trustPolicy is not null)
+                {
+                    var decision = trustPolicy.Validate(new PackageTrustRequest(
+                        package.DriverId,
+                        package.DriverVersion,
+                        package.PackageDirectory,
+                        package.ManifestPath,
+                        Path.GetFullPath(Path.Combine(package.PackageDirectory, contract.Manifest.CapabilitiesFile)),
+                        package.DescriptorSha256));
+                    if (!decision.Allowed)
+                    {
+                        throw new PackageTrustException(decision.Reason);
+                    }
+                }
+
                 var key = KeyFor(package.DriverId, package.DriverVersion, package.ContractVersion);
                 if (packages.TryGetValue(key, out var existing))
                 {
@@ -65,6 +81,10 @@ public sealed class DriverPackageCatalog
             catch (ContractValidationException ex)
             {
                 errors.AddRange(ex.Errors.Select(error => $"{manifestPath}: {error}"));
+            }
+            catch (PackageTrustException ex)
+            {
+                errors.Add($"{manifestPath}: {ex.Message}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

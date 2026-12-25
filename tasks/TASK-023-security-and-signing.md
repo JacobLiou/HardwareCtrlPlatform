@@ -1,6 +1,6 @@
 # TASK-023：RBAC、Secret、包与配置签名
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase D
 - 依赖：TASK-022
 - 权威上下文：[目标架构](../docs/architecture/架构设计.md)
@@ -25,4 +25,23 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-25 实际执行：
+
+```text
+[x] dotnet test tests/Station.Security.Tests/Station.Security.Tests.csproj --nologo
+    PASS — 11 tests：RBAC、DPAPI、Secret 边界、Flow 脱敏、包签名、Bundle 签名、扫描无部分注册
+[x] dotnet test tests/Station.App.Tests/Station.App.Tests.csproj --nologo
+    PASS — 54 tests：含 Studio 发布拒绝、AlarmEngine Shelve 拒绝与审计
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 307 local links in 99 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 401 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+[x] 实际 WPF Operator 验证
+    PASS — Studio Publish 被拒绝；security-audit.jsonl 记录 PublishBundle=false
+```
+
+产物：`Station.Security`、OperationAuthorizationPolicy、SecurityAuditLog、SecretRefResolver/DPAPI、SecretAccessAuditLog、PackageTrustPolicy、BundleTrustPolicy、Flow SecretRef 解析、Alarm/Session Actor 和 ADR-010。默认本地 Operator 保持生产 Start 可用；生产 RequireSignature 与真实企业身份/密钥服务仍需独立配置。

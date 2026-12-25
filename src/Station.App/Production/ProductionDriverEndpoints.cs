@@ -28,7 +28,7 @@ public sealed class ProductionDriverHostManager : IProductionDriverEndpoints, IA
         _configuration = configuration;
         _pluginRuntime = pluginRuntime;
         Catalog = new DriverPackageCatalog();
-        Catalog.Scan(ResolvePackageRoot());
+        Catalog.Scan(ResolvePackageRoot(), PackageTrustConfiguration.Create(_configuration));
     }
 
     public DriverPackageCatalog Catalog { get; }

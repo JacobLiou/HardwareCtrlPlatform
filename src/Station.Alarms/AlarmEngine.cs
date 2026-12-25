@@ -1,5 +1,6 @@
 using Device.Contracts.Tags;
 using Microsoft.Extensions.Logging;
+using Station.Security;
 
 namespace Station.Alarms;
 
@@ -65,6 +66,8 @@ public sealed class AlarmEngine : IAlarmEngine
     private readonly ILogger? _logger;
     private readonly ITagStore _tagStore;
     private readonly TimeProvider _timeProvider;
+    private readonly IOperationAuthorizer? _authorization;
+    private string? Actor => _authorization?.CurrentOperator.Subject;
     private readonly Dictionary<string, List<AlarmDefinition>> _rulesByTag =
         new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, AlarmDefinition> _rulesById =
@@ -79,12 +82,14 @@ public sealed class AlarmEngine : IAlarmEngine
         IEnumerable<AlarmDefinition> definitions,
         ILogger<AlarmEngine>? logger = null,
         TimeProvider? timeProvider = null,
-        bool evaluateExisting = true)
+        bool evaluateExisting = true,
+        IOperationAuthorizer? authorization = null)
     {
         ArgumentNullException.ThrowIfNull(tagStore);
 
         _tagStore = tagStore;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _authorization = authorization;
 
         foreach (var definition in definitions)
         {
@@ -206,6 +211,7 @@ public sealed class AlarmEngine : IAlarmEngine
     public bool TryAcknowledge(string alarmId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(alarmId);
+        _authorization?.Require(SecurityOperation.AcknowledgeAlarm, alarmId);
 
         AlarmChangeEventArgs? change = null;
         lock (_gate)
@@ -218,8 +224,8 @@ public sealed class AlarmEngine : IAlarmEngine
             alarm.IsAcknowledged = true;
             alarm.AcknowledgedAtUtc = _timeProvider.GetUtcNow();
             change = alarm.ConditionActive
-                ? new AlarmChangeEventArgs { Kind = AlarmChangeKind.Acknowledged, Alarm = alarm }
-                : new AlarmChangeEventArgs { Kind = AlarmChangeKind.Cleared, Alarm = alarm };
+                ? new AlarmChangeEventArgs { Kind = AlarmChangeKind.Acknowledged, Alarm = alarm, Actor = Actor }
+                : new AlarmChangeEventArgs { Kind = AlarmChangeKind.Cleared, Alarm = alarm, Actor = Actor };
             if (!alarm.ConditionActive)
             {
                 // Latched alarm with a cleared condition: acknowledging releases it.
@@ -264,6 +270,7 @@ public sealed class AlarmEngine : IAlarmEngine
             return false;
         }
 
+        _authorization?.Require(SecurityOperation.ShelveAlarm, alarmId);
         AlarmChangeEventArgs change;
         lock (_gate)
         {
@@ -284,7 +291,8 @@ public sealed class AlarmEngine : IAlarmEngine
             {
                 Kind = AlarmChangeKind.Shelved,
                 Alarm = suppressed ?? Synthesize(rule, now),
-                Detail = reason
+                Detail = reason,
+                Actor = Actor
             };
         }
 
@@ -296,6 +304,7 @@ public sealed class AlarmEngine : IAlarmEngine
     public bool TryUnshelve(string alarmId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(alarmId);
+        _authorization?.Require(SecurityOperation.ShelveAlarm, alarmId);
 
         ShelvedAlarm shelved;
         lock (_gate)
@@ -312,7 +321,8 @@ public sealed class AlarmEngine : IAlarmEngine
         {
             Kind = AlarmChangeKind.Unshelved,
             Alarm = shelved.SuppressedAlarm ?? Synthesize(shelved.Definition, shelved.ShelvedAtUtc),
-            Detail = "manual unshelve"
+            Detail = "manual unshelve",
+            Actor = Actor
         };
         LogChange(change);
         AlarmChanged?.Invoke(this, change);

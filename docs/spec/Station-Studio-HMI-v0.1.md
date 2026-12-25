@@ -53,4 +53,5 @@ Start 使用启动时 ExecutionPlan，并在展示 Completed 前等待本地 Ses
 
 - Canvas 是有限节点画布，不提供任意低代码 UI、自动布局或设备专用面板
 - 默认验收使用 Simulator Bundle；真实 UDL 仍以 TASK-013 的证据边界为准
+- 默认本地 Operator 可 Start，但 Publish/Activate/Rollback 等高风险操作按角色授权并写审计
 - 生产多工位共享版本库需要后续独立版本服务，当前为本地 Station Bundle Store

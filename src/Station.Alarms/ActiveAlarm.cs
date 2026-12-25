@@ -48,4 +48,6 @@ public sealed class AlarmChangeEventArgs : EventArgs
 
     /// <summary>Optional context (shelve reason, expiry note) for shelving changes.</summary>
     public string? Detail { get; init; }
+
+    public string? Actor { get; init; }
 }

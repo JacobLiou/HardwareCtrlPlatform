@@ -340,7 +340,7 @@ public sealed class FlowRuntime
         if (inputErrors.Count > 0)
         {
             return new NodeExecutionResult(
-                CompleteTrace(node, FlowNodeStatus.Failed, started, context, string.Join("; ", inputErrors), "InvalidArgument"),
+                CompleteTrace(node, FlowNodeStatus.Failed, started, context, string.Join("; ", inputErrors), "InvalidArgument", inputText: Format(arguments)),
                 null);
         }
 
@@ -358,7 +358,8 @@ public sealed class FlowRuntime
                 RunId: context.RunId,
                 NodeId: node.NodeId,
                 DeviceAlias: device.Alias,
-                Actor: context.Actor),
+                Actor: context.Actor,
+                SecretValues: context.Secrets),
             deadlineUtc);
         InvocationResult? result = null;
         var attempt = 0;
@@ -401,7 +402,8 @@ public sealed class FlowRuntime
                     "Step timed out before completion.",
                     "Timeout",
                     attempt,
-                    CompletionCertainty.Unknown),
+                    CompletionCertainty.Unknown,
+                    inputText: Format(arguments)),
                 null);
         }
         catch (OperationCanceledException)
@@ -419,7 +421,8 @@ public sealed class FlowRuntime
                     result?.Error?.Message ?? ex.Message,
                     result?.Error?.Code.ToString() ?? (ex is TimeoutException ? "Timeout" : ex.GetType().Name),
                     attempt,
-                    result?.Completion ?? (ex is TimeoutException ? CompletionCertainty.Unknown : CompletionCertainty.Certain)),
+                    result?.Completion ?? (ex is TimeoutException ? CompletionCertainty.Unknown : CompletionCertainty.Certain),
+                    inputText: Format(arguments)),
                 null);
         }
 
@@ -429,7 +432,7 @@ public sealed class FlowRuntime
             if (outputErrors.Count > 0)
             {
                 return new NodeExecutionResult(
-                    CompleteTrace(node, FlowNodeStatus.Failed, started, context, string.Join("; ", outputErrors), "InvalidOutput", attempt),
+                    CompleteTrace(node, FlowNodeStatus.Failed, started, context, string.Join("; ", outputErrors), "InvalidOutput", attempt, inputText: Format(arguments)),
                     null);
             }
 
@@ -456,7 +459,8 @@ public sealed class FlowRuntime
             result: result,
             attempt: attempt,
             errorCode: stepTimedOut ? "Timeout" : result.Error?.Code.ToString(),
-            completion: stepTimedOut ? CompletionCertainty.Unknown : result.Completion);
+            completion: stepTimedOut ? CompletionCertainty.Unknown : result.Completion,
+            inputText: Format(arguments));
         failureTrace = await MaybeCompensateAsync(node, context, result, failureTrace, cancellationToken).ConfigureAwait(false);
         return new NodeExecutionResult(failureTrace, null);
     }
@@ -514,7 +518,8 @@ public sealed class FlowRuntime
                 RunId: context.RunId,
                 NodeId: $"{node.NodeId}/compensation",
                 DeviceAlias: compensation.Device.Alias,
-                Actor: context.Actor),
+                Actor: context.Actor,
+                SecretValues: context.Secrets),
             DateTimeOffset.UtcNow.AddMilliseconds(timeoutMs));
         try
         {

@@ -10,7 +10,7 @@
 - Release：通过完整校验和 FlowCompiler 后写入的不可变版本
 - Active：指向当前已验证 Release 的 `active.json` 指针
 
-发布和激活是两个独立动作，发布不会自动替换当前 Active。没有任意热更新。
+发布和激活是两个独立动作，发布不会自动替换当前 Active。没有任意热更新。生产可显式启用 Bundle 的 AllowList/RSA-SHA256 信任验证，见 [Security / Secret / Trust v0.1](Security-Secret-Trust-v0.1.md)。
 
 ## 2. 不可变 Release 内容
 

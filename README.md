@@ -48,6 +48,7 @@ pwsh -File scripts/Test-RepoLinks.ps1
 - `Station.Bundle`：不可变版本库、兼容性报告、原子激活/回滚与启动时 Plan 边界
 - `Station.App Production`：Structured/Canvas Studio、生产 HMI、生产 DriverHostManager 与运行中版本冻结
 - `Station.Semantics`：首批真实契约 Semantic Profile、设备替换影响分析与发布前兼容性校验
+- `Station.Security`：RBAC、SecretRef/DPAPI、访问审计、包/Bundle 哈希与签名信任策略
 
 当前实现指南见 [docs/design](docs/design/)，当前行为契约见 [docs/spec](docs/spec/)。
 

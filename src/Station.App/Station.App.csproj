@@ -33,6 +33,7 @@
     <ProjectReference Include="..\Device.Integration.Plugin\Device.Integration.Plugin.csproj" />
     <ProjectReference Include="..\Station.Flow\Station.Flow.csproj" />
     <ProjectReference Include="..\Station.Bundle\Station.Bundle.csproj" />
+    <ProjectReference Include="..\Station.Security\Station.Security.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\docs\spec\examples\station-bundle-minimal.json" Link="station-bundle.json" CopyToOutputDirectory="PreserveNewest" />

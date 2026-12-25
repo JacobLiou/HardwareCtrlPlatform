@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Device.Contracts\Device.Contracts.csproj" />
+    <ProjectReference Include="..\Station.Security\Station.Security.csproj" />
     <ProjectReference Include="..\Station.Workflow\Station.Workflow.csproj" />
   </ItemGroup>
 </Project>
