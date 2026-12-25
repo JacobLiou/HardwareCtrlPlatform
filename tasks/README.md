@@ -49,8 +49,8 @@ Task 记录一次工程变更的意图、依赖、范围、权威上下文、验
 | Task | 状态 | 主题 | Gate |
 |---|---|---|---|
 | [TASK-020](TASK-020-station-bundle-publishing.md) | Completed | Station Bundle 版本发布与回滚 | 工位可版本化 |
-| [TASK-021](TASK-021-station-studio.md) | Pending | Station Studio 与最小生产 HMI | 工位可搭建 |
-| [TASK-022](TASK-022-semantic-profiles.md) | Pending | Semantic Profile 与设备替换 | 工位可换型 |
+| [TASK-021](TASK-021-station-studio.md) | Completed | Station Studio 与最小生产 HMI | 工位可搭建 |
+| [TASK-022](TASK-022-semantic-profiles.md) | Completed | Semantic Profile 与设备替换 | 工位可换型 |
 | [TASK-023](TASK-023-security-and-signing.md) | Pending | RBAC、Secret、包与配置签名 | 操作可授权 |
 | [TASK-024](TASK-024-production-hardening.md) | Pending | 生产恢复、诊断包与认证基线 | 现场可运维 |
 | [TASK-025](TASK-025-legacy-retirement.md) | Pending | 旧设备运行栈彻底退役 | 新架构单一路径 |

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Device.Plugin.Contracts;
 using Station.Flow;
 using Station.Flow.Contracts;
+using Station.Semantics;
 
 namespace Station.Bundle;
 
@@ -13,11 +14,13 @@ public sealed class StationBundleFileStore : IStationBundleStore
     private static readonly JsonSerializerOptions HistoryJsonOptions = new(FlowJson.Options) { WriteIndented = false };
 
     private readonly string _root;
+    private readonly SemanticProfileRegistry? _semanticProfiles;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _stationLocks = new(StringComparer.OrdinalIgnoreCase);
 
-    public StationBundleFileStore(string rootDirectory)
+    public StationBundleFileStore(string rootDirectory, SemanticProfileRegistry? semanticProfiles = null)
     {
         _root = Path.GetFullPath(rootDirectory);
+        _semanticProfiles = semanticProfiles;
     }
 
     public async Task<StationBundlePublication> PublishAsync(
@@ -47,6 +50,13 @@ public sealed class StationBundleFileStore : IStationBundleStore
                 throw new StationBundleVersionConflictException(bundle.StationId, bundle.Version);
             }
 
+            var semantic = _semanticProfiles?.ValidateBundle(bundle, resolveDriver);
+            if (semantic is { Compatible: false })
+            {
+                throw new StationBundleCompatibilityException(semantic.Errors);
+            }
+
+            var warnings = semantic?.Warnings ?? [];
             var plans = new FlowCompiler().CompileAll(bundle, resolveDriver);
             var planHashes = plans.ToDictionary(
                 plan => $"{plan.FlowId}@{plan.FlowVersion}",
@@ -71,7 +81,8 @@ public sealed class StationBundleFileStore : IStationBundleStore
                     bundleHash,
                     planHashes,
                     DateTimeOffset.UtcNow,
-                    NormalizeActor(actor));
+                    NormalizeActor(actor),
+                    warnings);
                 await WriteAtomicAsync(publicationPath, JsonSerializer.Serialize(publication, FlowJson.Options), overwrite: false, cancellationToken).ConfigureAwait(false);
                 await AppendHistoryAsync(
                     bundle.StationId,
@@ -238,7 +249,8 @@ public sealed class StationBundleFileStore : IStationBundleStore
             publication.BundleSha256,
             bundle!.DriverPackages,
             publication.PlanHashes,
-            []);
+            [],
+            publication.Warnings ?? []);
     }
 
     public async Task<ExecutionPlan?> GetExecutionPlanAsync(

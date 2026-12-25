@@ -11,3 +11,5 @@ ADR 保存长期有效的决策、原因和影响，不复制完整 PRD 或架�
 | [ADR-005](ADR-005-flow-dag-and-binding.md) | Accepted | 首版 Flow 使用 DAG 与声明式 Binding |
 | [ADR-006](ADR-006-flow-concurrency-and-compensation.md) | Accepted | 并行资源锁与 Unknown 不自动补偿 |
 | [ADR-007](ADR-007-station-bundle-release.md) | Accepted | 不可变 Station Bundle Release 与启动时 Plan |
+| [ADR-008](ADR-008-studio-production-separation.md) | Accepted | Studio 编辑与生产运行分离 |
+| [ADR-009](ADR-009-semantic-profiles.md) | Accepted | Semantic Profile 只从真实契约派生 |

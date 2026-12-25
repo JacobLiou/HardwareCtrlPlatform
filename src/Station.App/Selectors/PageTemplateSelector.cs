@@ -15,6 +15,8 @@ public sealed class PageTemplateSelector : DataTemplateSelector
 
         var key = page switch
         {
+            StationPage.Production => "ProductionPageTemplate",
+            StationPage.Studio => "StudioPageTemplate",
             StationPage.Devices => "DevicesPageTemplate",
             StationPage.PluginDebug => "PluginDebugPageTemplate",
             StationPage.Sessions => "SessionsPageTemplate",

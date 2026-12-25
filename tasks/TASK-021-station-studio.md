@@ -1,6 +1,6 @@
 # TASK-021：Station Studio 与最小生产 HMI
 
-- 状态：Pending
+- 状态：Completed
 - 阶段：Phase D
 - 依赖：TASK-020
 - 权威上下文：[PM 产品规划](../docs/prd/PM产品规划.md)
@@ -25,4 +25,21 @@
 
 ## Verification Evidence
 
-Not Run。
+2026-12-25 实际执行：
+
+```text
+[x] dotnet test tests/Station.App.Tests/Station.App.Tests.csproj --nologo
+    PASS — 52 tests：Production、Studio、结构化/Canvas、运行中版本冻结、Alarm、DriverHost 启停与既有回归
+[x] pwsh -File scripts/Test-RepoLinks.ps1
+    PASS — 291 local links in 95 Markdown files
+[x] dotnet build HardwareCtrlTool.sln --nologo
+    PASS — 0 warnings, 0 errors
+[x] dotnet test HardwareCtrlTool.sln --no-build --nologo
+    PASS — 381 passed, 0 failed, 0 skipped
+[x] git diff --check / git diff --cached --check
+    PASS
+[x] 实际 WPF Production 与 Studio 验证
+    PASS — Production Shelve 后 Start 显示 Succeeded；Studio Structured/Canvas/JSON 编辑区可见
+```
+
+产物：`ProductionStationViewModel`、`StationStudioViewModel`、`StudioFlowNodeItem`、`ProductionDriverHostManager`、Production/Studio WPF 页面、默认 Active Bundle 和 ADR-008。新工位以 Station Bundle 为产物，生产 HMI 不包含 COM 或设备专属知识。

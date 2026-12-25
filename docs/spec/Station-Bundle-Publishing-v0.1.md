@@ -44,6 +44,7 @@
 - DriverPackageLock 列表
 - 每个 Flow 的 PlanHash
 - Compatible 状态和错误列表
+- Semantic Profile 兼容性告警（缺少 Profile 的 Alias 或私有扩展）
 
 同一 Version + 同一 BundleHash 重复发布是幂等的；同一 Version + 不同 Hash 拒绝，避免原地修改 Release。
 

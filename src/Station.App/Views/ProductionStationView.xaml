@@ -1,0 +1,51 @@
+<UserControl x:Class="Station.App.Views.ProductionStationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="12" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <ui:Card Grid.Row="0">
+      <StackPanel>
+        <TextBlock FontSize="18" FontWeight="SemiBold" Text="Production Runtime" />
+        <TextBlock Margin="0,4,0,0" Text="{Binding ActiveVersionText}" />
+        <TextBlock Text="{Binding FlowText}" />
+        <TextBlock Margin="0,4,0,0" Text="{Binding StateText}" />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+          <ui:Button Content="Start" Command="{Binding StartCommand}" />
+          <ui:Button Margin="8,0,0,0" Content="Abort" Command="{Binding AbortCommand}" />
+          <ui:Button Margin="8,0,0,0" Content="Reset" Command="{Binding ResetCommand}" />
+          <ui:Button Margin="8,0,0,0" Content="Acknowledge" Command="{Binding AcknowledgeAlarmsCommand}" />
+          <ui:Button Margin="8,0,0,0" Content="Shelve 60s" Command="{Binding ShelveAlarmsCommand}" />
+        </StackPanel>
+        <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Text="{Binding StatusText}" />
+        <TextBlock Text="{Binding InterlockText}" Foreground="{StaticResource ErrorBrush}" />
+        <TextBlock Text="{Binding AlarmText}" />
+        <TextBlock Text="{Binding SessionText}" />
+      </StackPanel>
+    </ui:Card>
+
+    <ui:Card Grid.Row="2">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" FontWeight="SemiBold" Text="Node Trace" />
+        <ListView ItemsSource="{Binding NodeTraces}">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn Header="Node" Width="100" DisplayMemberBinding="{Binding NodeId}" />
+              <GridViewColumn Header="Status" Width="85" DisplayMemberBinding="{Binding Status}" />
+              <GridViewColumn Header="Action" Width="110" DisplayMemberBinding="{Binding ActionId}" />
+              <GridViewColumn Header="Driver" Width="170" DisplayMemberBinding="{Binding DriverId}" />
+              <GridViewColumn Header="Request" Width="170" DisplayMemberBinding="{Binding RequestId}" />
+              <GridViewColumn Header="ms" Width="70" DisplayMemberBinding="{Binding DurationMs}" />
+              <GridViewColumn Header="Error" Width="220" DisplayMemberBinding="{Binding ErrorMessage}" />
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </DockPanel>
+    </ui:Card>
+  </Grid>
+</UserControl>

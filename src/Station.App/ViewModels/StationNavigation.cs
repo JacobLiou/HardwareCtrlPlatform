@@ -3,6 +3,8 @@ namespace Station.App.ViewModels;
 public enum StationPage
 {
     Station,
+    Production,
+    Studio,
     Devices,
     PluginDebug,
     Sessions

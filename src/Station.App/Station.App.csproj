@@ -31,8 +31,11 @@
     <ProjectReference Include="..\Device.Plugin.Runtime\Device.Plugin.Runtime.csproj" />
     <ProjectReference Include="..\Device.DriverHost\Device.DriverHost.csproj" />
     <ProjectReference Include="..\Device.Integration.Plugin\Device.Integration.Plugin.csproj" />
+    <ProjectReference Include="..\Station.Flow\Station.Flow.csproj" />
+    <ProjectReference Include="..\Station.Bundle\Station.Bundle.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="..\..\docs\spec\examples\station-bundle-minimal.json" Link="station-bundle.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Device.Contracts.Tags;
 using Device.Hosting;
@@ -7,14 +8,18 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Station.Alarms;
 using Station.App.Plugin;
+using Station.App.Production;
 using Station.App.ViewModels;
+using Station.Bundle;
 using Station.App.Workflow;
 using Station.Observability;
 using Station.Session;
 using Station.Workflow;
+using Station.Semantics;
 
 namespace Station.App;
 
@@ -103,11 +108,35 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<MainViewModel>();
                 services.AddSingleton<DeviceDebugViewModel>();
                 services.AddSingleton<SessionHistoryViewModel>();
+                services.AddSingleton(sp => SemanticProfileCatalog.CreateDefault(
+                    sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract));
+                services.AddSingleton(sp => new StationBundleFileStore(
+                    Path.Combine(AppContext.BaseDirectory, "bundles"),
+                    sp.GetService<SemanticProfileRegistry>()));
+                services.AddSingleton<IStationBundleStore>(sp => sp.GetRequiredService<StationBundleFileStore>());
+                services.AddSingleton<ProductionDriverHostManager>();
+                services.AddSingleton<IProductionDriverEndpoints>(sp => sp.GetRequiredService<ProductionDriverHostManager>());
+                services.AddSingleton(sp => new ProductionStationViewModel(
+                    sp.GetRequiredService<IStationBundleStore>(),
+                    sp.GetRequiredService<IProductionDriverEndpoints>(),
+                    sp.GetRequiredService<IAlarmEngine>(),
+                    sp.GetRequiredService<ISessionStore>(),
+                    sp.GetRequiredService<IOptions<SessionOptions>>(),
+                    (driverId, version) => sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract(driverId, version),
+                    Path.Combine(AppContext.BaseDirectory, "station-bundle.json"),
+                    sp.GetService<SessionHistoryViewModel>()));
+                services.AddSingleton(sp => new StationStudioViewModel(
+                    sp.GetRequiredService<IStationBundleStore>(),
+                    sp.GetRequiredService<ProductionStationViewModel>(),
+                    (driverId, version) => sp.GetRequiredService<ProductionDriverHostManager>().ResolveContract(driverId, version),
+                    Path.Combine(AppContext.BaseDirectory, "station-bundle.json")));
                 services.AddSingleton(sp => new MainShellViewModel(
                     sp.GetRequiredService<MainViewModel>(),
                     sp.GetRequiredService<DeviceDebugViewModel>(),
                     sp.GetRequiredService<SessionHistoryViewModel>(),
-                    sp.GetRequiredService<PluginDebugViewModel>()));
+                    sp.GetRequiredService<PluginDebugViewModel>(),
+                    sp.GetRequiredService<ProductionStationViewModel>(),
+                    sp.GetRequiredService<StationStudioViewModel>()));
                 services.AddSingleton<MainWindow>();
             })
             .Build();
@@ -122,6 +151,8 @@ public partial class App : System.Windows.Application
         // automatic upload passes never fire and only the manual trigger works.
         await _host.StartAsync();
         await _host.Services.GetRequiredService<PluginRuntimeHost>().StartAsync();
+        await _host.Services.GetRequiredService<ProductionStationViewModel>().InitializeAsync();
+        await _host.Services.GetRequiredService<StationStudioViewModel>().InitializeAsync();
 
         _host.Services.GetRequiredService<ILogger<App>>().LogInformation(
             "Station {DisplayName} v{Version} started — devices: {DeviceCount}",
@@ -177,6 +208,7 @@ public partial class App : System.Windows.Application
         {
             try
             {
+                await _host.Services.GetRequiredService<ProductionDriverHostManager>().StopAsync();
                 await _host.Services.GetRequiredService<PluginRuntimeHost>().StopAsync();
                 var lifecycle = _host.Services.GetService<IDevicePlatformLifecycle>();
                 if (lifecycle is not null)

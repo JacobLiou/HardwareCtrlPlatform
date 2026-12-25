@@ -19,6 +19,11 @@ public sealed class AppShellDesignTests
         Assert.Equal(StationPage.PluginDebug, shell.SelectedPage);
         shell.SelectedNavigation = shell.NavigationItems.Single(item => item.Page == StationPage.Sessions);
         Assert.Equal(StationPage.Sessions, shell.SelectedPage);
+        Assert.Equal(6, shell.NavigationItems.Count);
+        shell.SelectedNavigation = shell.NavigationItems.Single(item => item.Page == StationPage.Production);
+        Assert.Equal(StationPage.Production, shell.SelectedPage);
+        shell.SelectedNavigation = shell.NavigationItems.Single(item => item.Page == StationPage.Studio);
+        Assert.Equal(StationPage.Studio, shell.SelectedPage);
     }
 
     [Fact]
@@ -51,6 +56,10 @@ public sealed class AppShellDesignTests
         Assert.Contains("DataContext.PluginDebug, RelativeSource={RelativeSource AncestorType=ContentControl}", xaml);
         Assert.Contains("DevicesPageTemplate", xaml);
         Assert.Contains("SessionsPageTemplate", xaml);
+        Assert.Contains("ProductionPageTemplate", xaml);
+        Assert.Contains("StudioPageTemplate", xaml);
+        Assert.Contains("DataContext.Production, RelativeSource={RelativeSource AncestorType=ContentControl}", xaml);
+        Assert.Contains("DataContext.Studio, RelativeSource={RelativeSource AncestorType=ContentControl}", xaml);
         Assert.Contains("MinWidth=\"800\"", xaml);
         Assert.Contains("MinHeight=\"500\"", xaml);
         Assert.Contains("StatusLight", xaml);

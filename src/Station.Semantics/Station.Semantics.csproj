@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Station.Semantics</RootNamespace>
+    <AssemblyName>Station.Semantics</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
+    <ProjectReference Include="..\Station.Flow.Contracts\Station.Flow.Contracts.csproj" />
+    <ProjectReference Include="..\Station.Flow\Station.Flow.csproj" />
+  </ItemGroup>
+</Project>

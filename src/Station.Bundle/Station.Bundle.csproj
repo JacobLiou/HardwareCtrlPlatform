@@ -8,5 +8,6 @@
     <ProjectReference Include="..\Device.Plugin.Contracts\Device.Plugin.Contracts.csproj" />
     <ProjectReference Include="..\Station.Flow.Contracts\Station.Flow.Contracts.csproj" />
     <ProjectReference Include="..\Station.Flow\Station.Flow.csproj" />
+    <ProjectReference Include="..\Station.Semantics\Station.Semantics.csproj" />
   </ItemGroup>
 </Project>

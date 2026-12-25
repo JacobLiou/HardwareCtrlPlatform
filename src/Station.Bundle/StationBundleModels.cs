@@ -18,7 +18,8 @@ public sealed record StationBundlePublication(
     string BundleSha256,
     IReadOnlyDictionary<string, string> PlanHashes,
     DateTimeOffset PublishedAtUtc,
-    string Actor);
+    string Actor,
+    IReadOnlyList<string>? Warnings = null);
 
 public sealed record StationBundleCompatibilityReport(
     string StationId,
@@ -26,7 +27,8 @@ public sealed record StationBundleCompatibilityReport(
     string BundleSha256,
     IReadOnlyList<DriverPackageLock> DriverPackages,
     IReadOnlyDictionary<string, string> PlanHashes,
-    IReadOnlyList<string> Errors)
+    IReadOnlyList<string> Errors,
+    IReadOnlyList<string>? Warnings = null)
 {
     public bool Compatible => Errors.Count == 0;
 }

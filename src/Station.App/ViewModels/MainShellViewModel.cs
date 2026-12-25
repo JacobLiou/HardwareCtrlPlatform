@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using Station.App.Production;
 
 namespace Station.App.ViewModels;
 
@@ -9,18 +10,24 @@ public partial class MainShellViewModel : ObservableObject
         MainViewModel station,
         DeviceDebugViewModel devices,
         SessionHistoryViewModel sessionHistory,
-        PluginDebugViewModel? pluginDebug = null)
+        PluginDebugViewModel? pluginDebug = null,
+        ProductionStationViewModel? production = null,
+        StationStudioViewModel? studio = null)
     {
         Station = station;
         Devices = devices;
         SessionHistory = sessionHistory;
         PluginDebug = pluginDebug;
+        Production = production;
+        Studio = studio;
         NavigationItems =
         [
             new StationNavigationItem(StationPage.Station, "Station", "Run, alarms and traces", "S"),
             new StationNavigationItem(StationPage.Devices, "Devices", "Legacy device controls", "D"),
             new StationNavigationItem(StationPage.PluginDebug, "Plugin Debug", "Descriptive driver workspace", "P"),
-            new StationNavigationItem(StationPage.Sessions, "Sessions", "Run history and measurements", "H")
+            new StationNavigationItem(StationPage.Sessions, "Sessions", "Run history and measurements", "H"),
+            new StationNavigationItem(StationPage.Production, "Production", "Active station runtime", "R"),
+            new StationNavigationItem(StationPage.Studio, "Studio", "Bundle and flow editor", "E")
         ];
         SelectedNavigation = NavigationItems[0];
     }
@@ -32,6 +39,8 @@ public partial class MainShellViewModel : ObservableObject
     public SessionHistoryViewModel SessionHistory { get; }
 
     public PluginDebugViewModel? PluginDebug { get; }
+    public ProductionStationViewModel? Production { get; }
+    public StationStudioViewModel? Studio { get; }
 
     public IReadOnlyList<StationNavigationItem> NavigationItems { get; }
 

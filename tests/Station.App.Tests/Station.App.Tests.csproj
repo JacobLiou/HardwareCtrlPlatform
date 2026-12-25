@@ -26,5 +26,7 @@
     <ProjectReference Include="..\..\src\Station.App\Station.App.csproj" />
     <ProjectReference Include="..\..\src\Device.Hosting\Device.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Device.Simulators\Device.Simulators.csproj" />
+    <ProjectReference Include="..\..\src\Station.Flow\Station.Flow.csproj" />
+    <ProjectReference Include="..\..\src\Station.Bundle\Station.Bundle.csproj" />
   </ItemGroup>
 </Project>

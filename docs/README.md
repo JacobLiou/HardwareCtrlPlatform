@@ -56,6 +56,8 @@ Intention → PRD → Specification → Architecture → Design → Task → Cod
 | [Station Flow MVP v0.1](spec/Station-Flow-Mvp-v0.1.md) | 跨驱动 Golden Flow、Session 上下文、Alarm 互锁、补传与历史 |
 | [Station Flow Advanced v0.1](spec/Station-Flow-Advanced-v0.1.md) | 并行/Join、ResourceKey 锁、SubFlow、补偿与父子 Trace |
 | [Station Bundle Publishing v0.1](spec/Station-Bundle-Publishing-v0.1.md) | 不可变 Release、兼容性报告、激活、回滚与启动时 Plan |
+| [Station Studio HMI v0.1](spec/Station-Studio-HMI-v0.1.md) | Structured/Canvas 编辑、生产 HMI、运行中版本冻结与真实验收 |
+| [Semantic Profiles v0.1](spec/Semantic-Profiles-v0.1.md) | 真实契约派生、替换影响分析、发布告警与跨驱动替换证据 |
 
 ## 当前设计与工程指南
 

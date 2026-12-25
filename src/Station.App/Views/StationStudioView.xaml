@@ -1,0 +1,103 @@
+<UserControl x:Class="Station.App.Views.StationStudioView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+  <Grid Margin="12">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="10" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ui:Card Grid.Row="0">
+      <StackPanel>
+        <TextBlock FontSize="18" FontWeight="SemiBold" Text="Station Studio" />
+        <WrapPanel Margin="0,8,0,0">
+          <ui:Button Margin="0,0,8,4" Content="Load Default" Command="{Binding LoadDefaultCommand}" />
+          <ui:Button Margin="0,0,8,4" Content="Validate" Command="{Binding ValidateCommand}" />
+          <ui:Button Margin="0,0,8,4" Content="Publish" Command="{Binding PublishCommand}" />
+          <ui:Button Margin="0,0,8,4" Content="Activate" Command="{Binding ActivateCommand}" />
+          <ui:Button Margin="0,0,8,4" Content="Rollback" Command="{Binding RollbackCommand}" />
+          <ui:Button Margin="0,0,8,4" Content="Compatibility" Command="{Binding ShowCompatibilityCommand}" />
+        </WrapPanel>
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+          <TextBlock VerticalAlignment="Center" Text="{Binding ActiveVersionText}" />
+          <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Text="{Binding StatusText}" />
+        </StackPanel>
+      </StackPanel>
+    </ui:Card>
+
+    <TabControl Grid.Row="2">
+      <TabItem Header="Structured">
+        <DataGrid ItemsSource="{Binding FlowNodes}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  HeadersVisibility="All">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Node" Width="90" Binding="{Binding NodeId}" />
+            <DataGridComboBoxColumn Header="Kind" Width="100"
+                                    ItemsSource="{Binding DataContext.NodeKinds, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    SelectedItemBinding="{Binding Kind}" />
+            <DataGridTextColumn Header="Alias" Width="100" Binding="{Binding DeviceAlias}" />
+            <DataGridTextColumn Header="Action" Width="130" Binding="{Binding ActionId}" />
+            <DataGridTextColumn Header="Next" Width="90" Binding="{Binding NextNodeId}" />
+            <DataGridTextColumn Header="DependsOn" Width="110" Binding="{Binding DependsOnText}" />
+            <DataGridTextColumn Header="Branches" Width="110" Binding="{Binding BranchNodeIdsText}" />
+            <DataGridTextColumn Header="Resource" Width="90" Binding="{Binding ResourceKey}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+
+      <TabItem Header="Canvas">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding CanvasNodes}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <Canvas Width="620" Height="430" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Width="170" Padding="8" Background="White" BorderBrush="#D0D7E2" BorderThickness="1"
+                        Canvas.Left="{Binding X}" Canvas.Top="{Binding Y}">
+                  <TextBlock Text="{Binding CanvasText}" TextWrapping="Wrap" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Bundle JSON">
+        <TextBox Margin="4"
+                 AcceptsReturn="True"
+                 AcceptsTab="True"
+                 TextWrapping="NoWrap"
+                 VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Auto"
+                 FontFamily="Consolas"
+                 Text="{Binding BundleJson, UpdateSourceTrigger=PropertyChanged}" />
+      </TabItem>
+
+      <TabItem Header="Releases">
+        <ListView Margin="4" ItemsSource="{Binding Releases}" SelectedItem="{Binding SelectedRelease}">
+          <ListView.View>
+            <GridView>
+              <GridViewColumn Header="Version" Width="100" DisplayMemberBinding="{Binding Version}" />
+              <GridViewColumn Header="Published" Width="180" DisplayMemberBinding="{Binding PublishedAtUtc}" />
+              <GridViewColumn Header="Actor" Width="100" DisplayMemberBinding="{Binding Actor}" />
+              <GridViewColumn Header="Bundle SHA256" Width="260" DisplayMemberBinding="{Binding BundleSha256}" />
+            </GridView>
+          </ListView.View>
+        </ListView>
+      </TabItem>
+    </TabControl>
+
+    <StackPanel Grid.Row="3" Margin="0,8,0,0">
+      <TextBlock Text="{Binding ValidationText}" TextWrapping="Wrap" />
+      <TextBlock Margin="0,4,0,0" Text="{Binding CompatibilityText}" TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
+</UserControl>

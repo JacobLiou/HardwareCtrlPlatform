@@ -46,6 +46,8 @@ pwsh -File scripts/Test-RepoLinks.ps1
 - `Station.Flow.Contracts`：首版 DAG、Binding、Device Alias、Station Bundle 与发布校验器
 - `Station.Flow`：真实 Driver Contract 驱动的 Compiler、不可变 ExecutionPlan、顺序/并行 Runtime、RunContext、NodeTrace、Workflow 复用、Golden Flow MVP 与 SubFlow/补偿
 - `Station.Bundle`：不可变版本库、兼容性报告、原子激活/回滚与启动时 Plan 边界
+- `Station.App Production`：Structured/Canvas Studio、生产 HMI、生产 DriverHostManager 与运行中版本冻结
+- `Station.Semantics`：首批真实契约 Semantic Profile、设备替换影响分析与发布前兼容性校验
 
 当前实现指南见 [docs/design](docs/design/)，当前行为契约见 [docs/spec](docs/spec/)。
 

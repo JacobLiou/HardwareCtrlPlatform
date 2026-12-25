@@ -1,0 +1,4 @@
+{"EventId":"bc6f78a6-b5c4-4d25-ab27-cba95db4ccb4","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":0,"TimestampUtc":"2026-12-25T01:06:56.7762693+00:00","Detail":"quality=Unknown"}
+{"EventId":"9a5edcda-3059-45e7-9d74-0243c8737d77","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":2,"TimestampUtc":"2026-12-25T01:06:57.1462507+00:00","Detail":"quality=Unknown"}
+{"EventId":"9661bdfe-388a-44ac-baf6-507c492c4fc7","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":0,"TimestampUtc":"2026-12-25T01:08:44.7800752+00:00","Detail":"quality=Unknown"}
+{"EventId":"b79fc4dc-591a-4f5a-9d01-51d8e7c2f185","AlarmId":"PM-01.State.Quality","SourceTagId":"PM-01.State","Severity":0,"EventKind":2,"TimestampUtc":"2026-12-25T01:08:45.1249579+00:00","Detail":"quality=Unknown"}

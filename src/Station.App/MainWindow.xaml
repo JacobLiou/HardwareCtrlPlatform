@@ -26,6 +26,12 @@
     <DataTemplate x:Key="StationPageTemplate">
       <views:StationHomeView DataContext="{Binding DataContext.Station, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
+    <DataTemplate x:Key="ProductionPageTemplate">
+      <views:ProductionStationView DataContext="{Binding DataContext.Production, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="StudioPageTemplate">
+      <views:StationStudioView DataContext="{Binding DataContext.Studio, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
+    </DataTemplate>
     <DataTemplate x:Key="DevicesPageTemplate">
       <views:DeviceDebugView DataContext="{Binding DataContext.Devices, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
     </DataTemplate>
@@ -72,6 +78,16 @@
           <ui:SymbolIcon Symbol="History24" />
         </ui:NavigationViewItem.Icon>
       </ui:NavigationViewItem>
+      <ui:NavigationViewItem Content="Production" TargetPageTag="Production">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="Home24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
+      <ui:NavigationViewItem Content="Studio" TargetPageTag="Studio">
+        <ui:NavigationViewItem.Icon>
+          <ui:SymbolIcon Symbol="Settings24" />
+        </ui:NavigationViewItem.Icon>
+      </ui:NavigationViewItem>
     </ui:NavigationView.MenuItems>
 
   </ui:NavigationView>
@@ -98,14 +114,14 @@
                         Content="{Binding SelectedPage}"
                         ContentTemplateSelector="{StaticResource PageTemplateSelector}" />
 
-        <ui:Card x:Name="DiagnosticsPanel" Grid.Row="2" Height="180" Margin="0,12,0,0">
+        <ui:Card x:Name="DiagnosticsPanel" Grid.Row="2" Height="0" Visibility="Collapsed" Margin="0,12,0,0">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top">
               <DockPanel>
                 <TextBlock FontWeight="SemiBold" Text="Diagnostics" />
                 <ui:Button x:Name="DiagnosticsToggle"
                            DockPanel.Dock="Right"
-                           Content="Hide diagnostics"
+                           Content="Show diagnostics"
                            Click="DiagnosticsToggle_Click" />
               </DockPanel>
               <shell:AlarmBanner Margin="0,8,0,0" Severity="Warning"

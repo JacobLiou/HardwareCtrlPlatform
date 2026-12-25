@@ -8,7 +8,7 @@ namespace Station.App;
 public partial class MainWindow
 {
     private readonly MainShellViewModel _shell;
-    private bool _diagnosticsVisible = true;
+    private bool _diagnosticsVisible = false;
 
     public MainWindow(MainShellViewModel shell)
     {
@@ -45,6 +45,8 @@ public partial class MainWindow
             Key.D2 => 1,
             Key.D3 => 2,
             Key.D4 => 3,
+            Key.D5 => 4,
+            Key.D6 => 5,
             _ => -1
         };
         if (index >= 0 && index < MainNavigation.MenuItems.Count)
